@@ -14,3 +14,7 @@
 	path = third_party/tooling
 	url = https://github.com/saxonnicholls/tooling.git
 	shallow = true
+[submodule "third_party/base-encode-decode"]
+	path = third_party/base-encode-decode
+	url = https://github.com/saxonnicholls/base-encode-decode.git
+	shallow = true
