@@ -4,5 +4,6 @@ var searchData=
   ['schnorr_2ehpp_1',['schnorr.hpp',['../schnorr_8hpp.html',1,'']]],
   ['secret_2ehpp_2',['secret.hpp',['../secret_8hpp.html',1,'']]],
   ['sign_2ehpp_3',['sign.hpp',['../sign_8hpp.html',1,'']]],
-  ['slip10_2ehpp_4',['slip10.hpp',['../slip10_8hpp.html',1,'']]]
+  ['slip10_2ehpp_4',['slip10.hpp',['../slip10_8hpp.html',1,'']]],
+  ['solana_2ehpp_5',['solana.hpp',['../solana_8hpp.html',1,'']]]
 ];

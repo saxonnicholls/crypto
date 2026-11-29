@@ -5,6 +5,9 @@ var annotated_dup =
         [ "address", "namespacesnicholls_1_1crypto_1_1address.html", [
           [ "base58_alphabet", "structsnicholls_1_1crypto_1_1address_1_1base58__alphabet.html", "structsnicholls_1_1crypto_1_1address_1_1base58__alphabet" ],
           [ "bech32_decoded", "structsnicholls_1_1crypto_1_1address_1_1bech32__decoded.html", "structsnicholls_1_1crypto_1_1address_1_1bech32__decoded" ],
+          [ "bitcoin_network", "structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html", "structsnicholls_1_1crypto_1_1address_1_1bitcoin__network" ],
+          [ "program_address", "structsnicholls_1_1crypto_1_1address_1_1program__address.html", "structsnicholls_1_1crypto_1_1address_1_1program__address" ],
+          [ "wif_key", "structsnicholls_1_1crypto_1_1address_1_1wif__key.html", "structsnicholls_1_1crypto_1_1address_1_1wif__key" ],
           [ "witness_program", "structsnicholls_1_1crypto_1_1address_1_1witness__program.html", "structsnicholls_1_1crypto_1_1address_1_1witness__program" ]
         ] ],
         [ "bip39", "namespacesnicholls_1_1crypto_1_1bip39.html", [

@@ -70,7 +70,8 @@ var namespacesnicholls_1_1crypto =
       [ "invalid_witness_version", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a3830eedc1ebf7207f10ac8239650001e", null ],
       [ "invalid_witness_program", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ac20ddc41cc208191634e2ec6163e53cc", null ],
       [ "authentication_failed", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a047ef5b1ba6d5dcc4dbee37c075a2088", null ],
-      [ "signing_fault", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a293a80a07f18f02b7c97c0ba6c8f1c39", null ]
+      [ "signing_fault", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a293a80a07f18f02b7c97c0ba6c8f1c39", null ],
+      [ "invalid_version", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a103c1f5e20e6ad3406ae2dd0f885aab3", null ]
     ] ],
     [ "secure_wipe", "namespacesnicholls_1_1crypto.html#a1ca93c7d6a42579f7ef5cd91bde65f3d", null ],
     [ "secure_wipe", "namespacesnicholls_1_1crypto.html#a753cb859a11f7816769a5eb9c1da8631", null ],

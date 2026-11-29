@@ -59,7 +59,8 @@ var group__crypto =
       [ "snicholls::crypto::errc::invalid_witness_version", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a3830eedc1ebf7207f10ac8239650001e", null ],
       [ "snicholls::crypto::errc::invalid_witness_program", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ac20ddc41cc208191634e2ec6163e53cc", null ],
       [ "snicholls::crypto::errc::authentication_failed", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a047ef5b1ba6d5dcc4dbee37c075a2088", null ],
-      [ "snicholls::crypto::errc::signing_fault", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a293a80a07f18f02b7c97c0ba6c8f1c39", null ]
+      [ "snicholls::crypto::errc::signing_fault", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a293a80a07f18f02b7c97c0ba6c8f1c39", null ],
+      [ "snicholls::crypto::errc::invalid_version", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a103c1f5e20e6ad3406ae2dd0f885aab3", null ]
     ] ],
     [ "snicholls::crypto::version", "group__crypto.html#ga7518429385f6f3c7893c5719f90ba202", null ],
     [ "snicholls::crypto::version_major", "group__crypto.html#ga25f0fb710a29b569702366f46e262eca", null ],

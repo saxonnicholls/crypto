@@ -8,6 +8,7 @@ var NAVTREEINDEX0 =
 "base58check_8hpp.html":[6,0,1,1],
 "bech32_8hpp.html":[6,0,1,2],
 "bip32_8hpp.html":[6,0,8,2],
+"bitcoin_8hpp.html":[6,0,1,3],
 "chacha20__poly1305_8hpp.html":[6,0,3,3],
 "classes.html":[8,1],
 "classsnicholls_1_1crypto_1_1bip39_1_1mnemonic.html":[6,0,8,5],
@@ -226,6 +227,7 @@ var NAVTREEINDEX0 =
 "ed25519_8hpp.html":[6,0,2,0],
 "edwards_8hpp.html":[6,0,2,1],
 "error_8hpp.html":[6,0,11],
+"ethereum_8hpp.html":[6,0,1,4],
 "files.html":[9,0],
 "functions.html":[8,2,0],
 "functions.html":[8,2,0,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX0 =
 "functions_func_l.html":[8,2,1,9],
 "functions_func_m.html":[8,2,1,10],
 "functions_func_n.html":[8,2,1,11],
-"functions_func_o.html":[8,2,1,12],
-"functions_func_p.html":[8,2,1,13],
-"functions_func_r.html":[8,2,1,14]
+"functions_func_o.html":[8,2,1,12]
 };

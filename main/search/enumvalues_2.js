@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['hardened_5frequired_0',['hardened_required',['../group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81',1,'snicholls::crypto']]],
-  ['high_5fs_1',['high_s',['../group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a39d5eda5d3764cd724349731d24e8f55',1,'snicholls::crypto']]]
+  ['checksum_5frequired_0',['checksum_required',['../group__address.html#ggac7e9a81ec847855205fb978fc949b9d5ab8954ed181b0e47b5a4b6d3a64cf05ba',1,'snicholls::crypto::address']]]
 ];

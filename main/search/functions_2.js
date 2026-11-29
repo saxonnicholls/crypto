@@ -10,5 +10,6 @@ var searchData=
   ['compressed_7',['compressed',['../classsnicholls_1_1crypto_1_1p256_1_1public__key.html#a20df0a868331cba69d15838b7051d867',1,'snicholls::crypto::p256::public_key::compressed()'],['../classsnicholls_1_1crypto_1_1p384_1_1public__key.html#a4f05fe1e08d463138b78fb74d51c331e',1,'snicholls::crypto::p384::public_key::compressed()'],['../classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html#a8c23d0382e3dbebb22b334e9d5443106',1,'snicholls::crypto::secp256k1::public_key::compressed()']]],
   ['conditional_5fcopy_8',['conditional_copy',['../namespacesnicholls_1_1crypto_1_1ct.html#a0a3ed72330b6a3bb2ac7856e26db88ab',1,'snicholls::crypto::ct']]],
   ['conditional_5fswap_9',['conditional_swap',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a2ceb8d71e5911e6402cee1c66a3b1cf8',1,'snicholls::crypto::curve25519::field_element::conditional_swap()'],['../namespacesnicholls_1_1crypto_1_1ct.html#ae15a8775ac1667b366ef10d931d51773',1,'snicholls::crypto::ct::conditional_swap()']]],
-  ['convert_5fbits_10',['convert_bits',['../namespacesnicholls_1_1crypto_1_1address.html#a5e8f8821276b6c9a93feb49f3bd52ae0',1,'snicholls::crypto::address']]]
+  ['convert_5fbits_10',['convert_bits',['../namespacesnicholls_1_1crypto_1_1address.html#a5e8f8821276b6c9a93feb49f3bd52ae0',1,'snicholls::crypto::address']]],
+  ['create_5fprogram_5faddress_11',['create_program_address',['../group__address.html#gae90e9659acc376efcd84c2618ee516f7',1,'snicholls::crypto::address']]]
 ];

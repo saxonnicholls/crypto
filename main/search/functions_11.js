@@ -23,10 +23,15 @@ var searchData=
   ['sign_5fpkcs1v15_5fsha512_5fprehashed_20',['sign_pkcs1v15_sha512_prehashed',['../group__rsa.html#ga005a06dfd9ac5738baed4c62f036635a',1,'snicholls::crypto::rsa']]],
   ['size_21',['size',['../classsnicholls_1_1crypto_1_1bip39_1_1mnemonic.html#a4436904e51b3869bb32f953a8f9c4154',1,'snicholls::crypto::bip39::mnemonic::size()'],['../classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html#ab48ac62b18d2838062fcc68c7961ef55',1,'snicholls::crypto::hd::derivation_path::size()']]],
   ['slip10_5fed25519_5fkey_22',['slip10_ed25519_key',['../classsnicholls_1_1crypto_1_1hd_1_1slip10__ed25519__key.html#af5d396813d0eaff20c28f22824eb1cab',1,'snicholls::crypto::hd::slip10_ed25519_key']]],
-  ['sqrt_23',['sqrt',['../classsnicholls_1_1crypto_1_1secp256k1_1_1field__element.html#ac6196e83bdda653de9514ea254a1a5d6',1,'snicholls::crypto::secp256k1::field_element']]],
-  ['sqrt_5fct_24',['sqrt_ct',['../classsnicholls_1_1crypto_1_1secp256k1_1_1field__element.html#a1ccc89ebc68256b4bd7bb0605cfd934f',1,'snicholls::crypto::secp256k1::field_element']]],
-  ['sqrt_5fm1_25',['sqrt_m1',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a6c2d4aa31620abbb7c78955696308277',1,'snicholls::crypto::curve25519::field_element']]],
-  ['sqrt_5fratio_26',['sqrt_ratio',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a99800d0954d4e0419cb3d729d52aaa92',1,'snicholls::crypto::curve25519::field_element']]],
-  ['square_27',['square',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a3c3da24f42d4ac74becc5de9b2f18b3a',1,'snicholls::crypto::curve25519::field_element::square()'],['../classsnicholls_1_1crypto_1_1secp256k1_1_1field__element.html#abfc789918b625399f72bd91255a29f78',1,'snicholls::crypto::secp256k1::field_element::square()']]],
-  ['square_5ftimes_28',['square_times',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#ad7256ae276122f24c1e825d94e88d435',1,'snicholls::crypto::curve25519::field_element']]]
+  ['solana_5faddress_5fof_23',['solana_address_of',['../group__address.html#gaa00da316435d9c6d10b0da72d6a3ed54',1,'snicholls::crypto::address']]],
+  ['solana_5fdecode_24',['solana_decode',['../group__address.html#gaeb99f88f8479a62a78c918feb73f9742',1,'snicholls::crypto::address']]],
+  ['solana_5fencode_25',['solana_encode',['../group__address.html#gae5003977c180ade3e6834aaf57c59b86',1,'snicholls::crypto::address']]],
+  ['solana_5fis_5fon_5fcurve_26',['solana_is_on_curve',['../group__address.html#ga6d7a55c953210772ac54e0cf80f4387f',1,'snicholls::crypto::address']]],
+  ['solana_5fkeypair_5ftext_27',['solana_keypair_text',['../group__address.html#gae547b8fb17eb964486dc674265f0a485',1,'snicholls::crypto::address']]],
+  ['sqrt_28',['sqrt',['../classsnicholls_1_1crypto_1_1secp256k1_1_1field__element.html#ac6196e83bdda653de9514ea254a1a5d6',1,'snicholls::crypto::secp256k1::field_element']]],
+  ['sqrt_5fct_29',['sqrt_ct',['../classsnicholls_1_1crypto_1_1secp256k1_1_1field__element.html#a1ccc89ebc68256b4bd7bb0605cfd934f',1,'snicholls::crypto::secp256k1::field_element']]],
+  ['sqrt_5fm1_30',['sqrt_m1',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a6c2d4aa31620abbb7c78955696308277',1,'snicholls::crypto::curve25519::field_element']]],
+  ['sqrt_5fratio_31',['sqrt_ratio',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a99800d0954d4e0419cb3d729d52aaa92',1,'snicholls::crypto::curve25519::field_element']]],
+  ['square_32',['square',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#a3c3da24f42d4ac74becc5de9b2f18b3a',1,'snicholls::crypto::curve25519::field_element::square()'],['../classsnicholls_1_1crypto_1_1secp256k1_1_1field__element.html#abfc789918b625399f72bd91255a29f78',1,'snicholls::crypto::secp256k1::field_element::square()']]],
+  ['square_5ftimes_33',['square_times',['../classsnicholls_1_1crypto_1_1curve25519_1_1field__element.html#ad7256ae276122f24c1e825d94e88d435',1,'snicholls::crypto::curve25519::field_element']]]
 ];
