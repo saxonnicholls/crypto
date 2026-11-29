@@ -182,7 +182,6 @@ if(SNICHOLLS_CRYPTO_BUILD_TESTS)
 
     add_subdirectory(tests)
     add_subdirectory(demos)
-    add_subdirectory(apps/wallet)
 endif()
 
 if(SNICHOLLS_CRYPTO_BUILD_BENCHMARKS)

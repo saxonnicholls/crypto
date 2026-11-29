@@ -26,8 +26,8 @@ release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/m
 | `hd/` | `path`, `bip32`, `slip10` | derivation paths and BIP-44/49/84/86; BIP-32 with xprv / xpub (tprv, yprv, zprv); SLIP-10 for Ed25519, hardened only |
 | `address/` | `base58`, `base58check`, `bech32`, `bitcoin`, `ethereum`, `tron`, `solana` | base58 with any alphabet (Bitcoin, XRPL, Flickr), base58check, bech32 / bech32m and segwit addresses; the addresses of a key on each chain: Bitcoin (P2WPKH, P2SH-P2WPKH, P2PKH) and WIF keys, Ethereum and EIP-55, TRON, Solana with program-derived addresses and associated token accounts |
 
-`apps/wallet` is a command-line wallet built on these (new wallets, addresses and keys on four chains, any
-derivation path, password-protected aliases): see `apps/wallet/README.md`.
+Transactions, messages and typed data for these chains, the sealed wallet file and a command-line wallet are
+snicholls-wallet's, a separate library built on this one.
 
 Everything is `constexpr` (a whole RFC 6979 signature is a `static_assert` in the tests; evaluating one at compile
 time needs a raised step limit, `secp256k1/field.hpp` says which), allocation-free, and returns

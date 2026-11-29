@@ -93,9 +93,6 @@ Valgrind secret-marking check and the timing test) and its limits are in README.
   (`hash/kdf.hpp`); ciphers holding keys are crypto's (agreed with core, 24 Nov).
 - `detail/` holds internals (`snicholls::crypto::detail` and `<area>::detail`): tested, not demonstrated, not
   documented by Doxygen. `detail/hashes.hpp` adapts core's hashes: see "Waiting on other libraries".
-- `apps/wallet/` is the command-line wallet, an application on the library (built with the tests; CTests
-  `app.wallet.*`). It may use the standard library freely and the operating system in `terminal.hpp`,
-  `os_random.hpp` and `commands.hpp`; `keys.hpp` and `vault.hpp` stay free of it.
 - `tests/`, `demos/` and `benchmarks/` mirror `include/snicholls/crypto/`. `tests/fixtures/` holds the official test
   vectors, each with its provenance in `tests/fixtures/README.md`. `tests/support/` holds test-only helpers.
 - Header guards are named, `snicholls_crypto_<path>_hpp`. Macros carry the `SNICHOLLS_CRYPTO_` prefix.
@@ -231,7 +228,6 @@ template parameters; `SNICHOLLS_CRYPTO_` macros. `noexcept` is accurate.
 |---|---|---|---|
 | snicholls-core | `third_party/core` | `564d0c4` (development pin, to be `v0.17.0`) | the library |
 | GoogleTest | `third_party/googletest` | `v1.18.0` | tests only |
-| base-encode-decode | `third_party/base-encode-decode` | `v1.2.0` | the wallet application only (RLP, base64); never the library |
 | snicholls-tooling | `third_party/tooling` | `v0.2.1` | the single include and its check (`tooling.conf`); never the library |
 | Google Benchmark | `third_party/benchmark` | `v1.9.5` | benchmarks only |
 | The oracles | `docker/oracles`, `scripts/oracles/` (locks) | `tests/fixtures/oracles/manifest.json` | differential tests only |
