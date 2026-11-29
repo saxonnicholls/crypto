@@ -64,6 +64,10 @@
 #include <snicholls/crypto/aead/chacha20_poly1305.hpp>
 #include <snicholls/crypto/address/base58check.hpp>
 #include <snicholls/crypto/address/bech32.hpp>
+#include <snicholls/crypto/address/bitcoin.hpp>
+#include <snicholls/crypto/address/ethereum.hpp>
+#include <snicholls/crypto/address/solana.hpp>
+#include <snicholls/crypto/address/tron.hpp>
 #include <snicholls/crypto/bip39/mnemonic.hpp>
 #include <snicholls/crypto/bip39/wordlist.hpp>
 #include <snicholls/crypto/curve25519/ed25519.hpp>

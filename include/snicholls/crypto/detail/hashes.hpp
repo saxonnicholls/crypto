@@ -29,6 +29,7 @@
 #include <snicholls/core/hash/kdf.hpp>
 #include <snicholls/core/hash/ripemd160.hpp>
 #include <snicholls/core/hash/sha2.hpp>
+#include <snicholls/core/hash/sha3.hpp>
 #include <snicholls/crypto/secret.hpp>
 
 #include <array>
@@ -126,6 +127,8 @@ constexpr std::array<std::uint8_t, N> jwa_concat_kdf_sha256(std::span<const std:
 using sha384 = wiped_hash<snicholls::sha384>;
 using sha512 = wiped_hash<snicholls::sha512>;
 using ripemd160 = wiped_hash<snicholls::ripemd160>;
+// Keccak-256 with Keccak's original padding: Ethereum's and TRON's hash (not SHA3-256)
+using keccak256 = wiped_hash<snicholls::keccak256>;
 
 // HASH160 = RIPEMD-160(SHA-256(x)): BIP-32 key identifiers and fingerprints
 constexpr std::array<std::uint8_t, 20> hash160(std::span<const std::uint8_t> data) noexcept

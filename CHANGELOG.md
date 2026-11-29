@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+The addresses of a key on each chain a wallet shows: Bitcoin, the EVM chains, TRON and Solana.
+
+- `address/ethereum.hpp`: `ethereum_account_of` (the last 20 bytes of the Keccak-256 of a public key) and EIP-55,
+  `eip55_encode` / `eip55_decode`. Decoding is strict: the EIP-55 case exactly, or, only when the caller passes
+  `eip55_policy::single_case_allowed`, digits all in one case. Keccak-256 is core's.
+- `address/tron.hpp`: `tron_encode` / `tron_decode` / `tron_address_of` (base58check of 0x41 and the account) and
+  `tron_payload`, the 21 bytes TRON's interfaces carry.
+- `address/bitcoin.hpp`: `p2wpkh_address` (BIP-84), `p2sh_p2wpkh_address` (BIP-49), `p2pkh_address` (BIP-44) over a
+  `bitcoin_network` (mainnet, testnet, regtest), and Wallet Import Format keys, `wif_encode` / `wif_decode`
+  (strict: the network's version byte, a compression flag of 0x01 or none, a key in range). No Taproot address yet.
+- `address/solana.hpp`: `solana_encode` / `solana_decode` / `solana_address_of`, `solana_keypair_text` (the 64-byte
+  secret key as wallets import it), and program-derived addresses: `create_program_address`,
+  `find_program_address`, `associated_token_address` (where a wallet holds a token), `solana_is_on_curve` by the
+  validator's rule, and the System, Token, Token-2022 and Associated Token Account program ids.
+- `errc::invalid_version`: an address or key of another network or kind.
+- `apps/wallet`: a command-line wallet on the library (`build/apps/wallet/wallet`). It makes a 12 to 24 word
+  mnemonic and shows it once, each word in its own colour; shows the EVM, Bitcoin, TRON and Solana addresses and,
+  when asked, the private keys in each chain's import format; derives any path, reading the chain from its coin
+  type; and keeps a wallet under an alias behind a password (scrypt and XChaCha20-Poly1305, the password asked
+  twice). `chains` and `balance` read the native coin and listed tokens on the EVM chains, TRON and Solana from
+  the endpoints in `rpc.env` and the tokens in `tokens.env` (through the system's `curl`; an endpoint's URL is
+  never printed and never on a command line). `send` moves the native coin or a token on the EVM networks
+  (EIP-1559), TRON (TRX and TRC-20) and Solana (SOL and SPL tokens, creating the recipient's token account when
+  it has none), with `--dry-run` (every check, the network asked to run the transfer, nothing signed, no
+  password) and, on EVM, `--offline` (signs with a given nonce and fees, prints the raw transaction). The three
+  transaction builders (`evm.hpp`, `tron_tx.hpp`, `solana_tx.hpp`) have no operating system in them. RLP and
+  base64 are base-encode-decode's, pinned at `v1.2.0` for this application only. No Bitcoin network, and nothing
+  waits for confirmation yet.
+- Tests: EIP-55's vectors, BIP-173's example, BIP-84's and BIP-49's vectors from the mnemonic down, and addresses
+  computed by foundry's `cast` and the Solana command-line tools (one associated token account needing the second
+  bump). Not yet in the oracle fixtures or the fuzz targets.
+
 ## 0.5.0 (2026-11-27)
 
 JWE's key agreement, AES-128-GCM, RSA with SHA-384 and SHA-512, P-384, and an experimental RSA signer. Requires

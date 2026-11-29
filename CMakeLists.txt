@@ -22,7 +22,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(snicholls_crypto
-    VERSION 0.5.0
+    VERSION 0.6.0
     DESCRIPTION "snicholls-crypto - elliptic curves, signatures and wallet key derivation"
     LANGUAGES CXX)
 
@@ -182,6 +182,7 @@ if(SNICHOLLS_CRYPTO_BUILD_TESTS)
 
     add_subdirectory(tests)
     add_subdirectory(demos)
+    add_subdirectory(apps/wallet)
 endif()
 
 if(SNICHOLLS_CRYPTO_BUILD_BENCHMARKS)

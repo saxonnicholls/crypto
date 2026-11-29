@@ -20,3 +20,13 @@ __pycache__/
 
 # the single include is generated, never committed (single_include/README.md)
 /single_include/*.hpp
+
+# Local checks that are not published
+/private/
+
+# Output of the local gate runs
+build-gates*.log
+
+# Endpoints and other credentials: never committed (templates are the *.env.example files)
+.credentials/
+*.env

@@ -62,8 +62,9 @@ It may become public: no file and no commit names a private repository, product,
 6. **Results, not exceptions.** Anything that can fail on its input returns `snicholls::result<V, errc>`
    (`error.hpp`, one enumeration for the library). Nothing throws.
 7. **No dependency beyond core.** The address encodings a wallet format needs (base58check for `xprv` / `xpub` and
-   WIF, bech32 / bech32m for segwit) are in `address/`; formats built on another hash (EIP-55 needs Keccak-256,
-   core's) are the caller's.
+   WIF, bech32 / bech32m for segwit) and the addresses of a key on each chain (`bitcoin`, `ethereum` with EIP-55,
+   `tron`, `solana`) are in `address/`, over core's hashes (Keccak-256 among them). Transactions, their encodings
+   (RLP, ABI) and chain clients are not: they are the libraries' above.
 8. **Strict input.** Non-canonical encodings are rejected, never repaired: a mnemonic that is not lower-case words
    separated by single spaces, a path component with a leading zero, a non-hardened index where only hardened is
    defined (never silently hardened), an `s` above n / 2 where only low-S is accepted.
@@ -80,7 +81,7 @@ Valgrind secret-marking check and the timing test) and its limits are in README.
 
 - `include/snicholls/crypto/<name>.hpp` for the shared pieces (`version`, `error`, `constant_time`, `secret`),
   `include/snicholls/crypto/<area>/<name>.hpp` for the algorithms. `crypto.hpp` is the umbrella (applications only).
-- Areas: `address/` (`base58`, `base58check`, `bech32`; `snicholls::crypto::address`), `secp256k1/` (`field`,
+- Areas: `address/` (`base58`, `base58check`, `bech32`, `bitcoin`, `ethereum`, `tron`, `solana`; `snicholls::crypto::address`), `secp256k1/` (`field`,
   `scalar`, `point`, `keys`, `rfc6979`, `ecdsa`, `schnorr`; `snicholls::crypto::secp256k1`), `curve25519/` (`field`,
   `scalar`, `edwards` in `snicholls::crypto::curve25519`; `ed25519`, `x25519` in `snicholls::crypto::ed25519` and
   `snicholls::crypto::x25519`), `bip39/` (`wordlist`, `mnemonic`; `snicholls::crypto::bip39`), `hd/` (`path`,
@@ -92,6 +93,9 @@ Valgrind secret-marking check and the timing test) and its limits are in README.
   (`hash/kdf.hpp`); ciphers holding keys are crypto's (agreed with core, 24 Nov).
 - `detail/` holds internals (`snicholls::crypto::detail` and `<area>::detail`): tested, not demonstrated, not
   documented by Doxygen. `detail/hashes.hpp` adapts core's hashes: see "Waiting on other libraries".
+- `apps/wallet/` is the command-line wallet, an application on the library (built with the tests; CTests
+  `app.wallet.*`). It may use the standard library freely and the operating system in `terminal.hpp`,
+  `os_random.hpp` and `commands.hpp`; `keys.hpp` and `vault.hpp` stay free of it.
 - `tests/`, `demos/` and `benchmarks/` mirror `include/snicholls/crypto/`. `tests/fixtures/` holds the official test
   vectors, each with its provenance in `tests/fixtures/README.md`. `tests/support/` holds test-only helpers.
 - Header guards are named, `snicholls_crypto_<path>_hpp`. Macros carry the `SNICHOLLS_CRYPTO_` prefix.
@@ -227,6 +231,7 @@ template parameters; `SNICHOLLS_CRYPTO_` macros. `noexcept` is accurate.
 |---|---|---|---|
 | snicholls-core | `third_party/core` | `564d0c4` (development pin, to be `v0.17.0`) | the library |
 | GoogleTest | `third_party/googletest` | `v1.18.0` | tests only |
+| base-encode-decode | `third_party/base-encode-decode` | `v1.2.0` | the wallet application only (RLP, base64); never the library |
 | snicholls-tooling | `third_party/tooling` | `v0.2.1` | the single include and its check (`tooling.conf`); never the library |
 | Google Benchmark | `third_party/benchmark` | `v1.9.5` | benchmarks only |
 | The oracles | `docker/oracles`, `scripts/oracles/` (locks) | `tests/fixtures/oracles/manifest.json` | differential tests only |

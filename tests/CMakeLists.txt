@@ -18,6 +18,10 @@ add_executable(snicholls_crypto_tests
     address/base58check_oracles_test.cpp
     address/bech32_test.cpp
     address/bech32_oracles_test.cpp
+    address/bitcoin_test.cpp
+    address/ethereum_test.cpp
+    address/solana_test.cpp
+    address/tron_test.cpp
     bip39/mnemonic_test.cpp
     bip39/mnemonic_oracles_test.cpp
     bip39/wordlist_test.cpp
