@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 (2026-12-01)
+
+core v0.29.2: pins snicholls-core at v0.29.2 (still required at 0.23.1 or later); tooling stays at v0.3.2. No
+change to the library.
+
 ## 0.6.0 (2026-11-30)
 
 The addresses of a key on each chain a wallet shows: Bitcoin, the EVM chains, TRON and Solana.
