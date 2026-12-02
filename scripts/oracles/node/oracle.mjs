@@ -276,7 +276,10 @@ const LIBS = {
         const node = refuse(() => bip32.fromSeed(Buffer.from(q.seed, "hex")).derivePath(q.path));
         return { xprv: node.toBase58(), xpub: node.neutered().toBase58() };
       },
-      xpub_child: (q) => ({ xpub: refuse(() => bip32.fromBase58(q.xpub).derive(q.index)).toBase58() }),
+      xpub_child: (q) => {
+        const child = refuse(() => bip32.fromBase58(q.xpub).derive(q.index));
+        return { xpub: child.toBase58(), pub: hex(child.publicKey) };
+      },
       base58check_encode: (q) => ({ t: bs58check.encode(bytes(q.p)) }),
       base58check_decode: (q) => ({ p: hex(refuse(() => bs58check.decode(q.t))) }),
       segwit_encode: (q) => ({ addr: refuse(() => bitcoin.address.toBech32(bytes(q.prog), q.ver, q.hrp)) }),

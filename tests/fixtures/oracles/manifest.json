@@ -315,6 +315,14 @@
         "ethers",
         "slip10"
       ]
+    },
+    "xpub_bitcoin_addresses.txt": {
+      "cases": 96,
+      "oracles": [
+        "bitcoinjs",
+        "ethers",
+        "slip10"
+      ]
     }
   },
   "oracles": {
@@ -329,7 +337,7 @@
       "version": "bech32 0.12.0"
     },
     "bip32_rs": {
-      "answers": 328,
+      "answers": 340,
       "program": "rust",
       "version": "bip32 0.6.0"
     },
@@ -344,7 +352,7 @@
       "version": "bip39 3.0.0"
     },
     "bitcoinjs": {
-      "answers": 3878,
+      "answers": 4178,
       "program": "node",
       "version": "bitcoinjs-lib 7.0.5, bip32 5.0.1, tiny-secp256k1 2.2.5, bs58check 4.0.0"
     },
@@ -374,7 +382,7 @@
       "version": "2.0.0"
     },
     "ethers": {
-      "answers": 6947,
+      "answers": 7055,
       "program": "node",
       "version": "6.17.0"
     },
@@ -459,7 +467,7 @@
       "version": "secp256k1 0.33.1 (secp256k1-sys 0.14.1)"
     },
     "slip10": {
-      "answers": 1441,
+      "answers": 1549,
       "program": "python",
       "version": "1.1.0"
     },

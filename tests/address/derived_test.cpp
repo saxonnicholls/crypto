@@ -42,7 +42,20 @@ constexpr std::string_view development_account =
 constexpr hd::extended_public_key parent = hd::extended_public_key::parse(development_account).unwrap_unchecked();
 
 const auto seed = hex<16>("000102030405060708090a0b0c0d0e0f");   // BIP-32 vector 1
+
+// BIP-84's test vectors: the account m/84'/0'/0' of the mnemonic "abandon ... about", as the BIP prints its zpub,
+// and the addresses the BIP gives below it
+constexpr std::string_view bip84_account_text =
+    "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs";
+constexpr hd::extended_public_key bip84_account = hd::extended_public_key::parse(bip84_account_text, hd::bip84_mainnet).unwrap_unchecked();
+constexpr hd::extended_public_key bip84_receive = bip84_account.derive_child(0).unwrap_unchecked();
 } // namespace
+
+static_assert(same(a::p2wpkh_address_at(bip84_receive, 0).unwrap_unchecked(), "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"));
+static_assert(same(a::p2wpkh_address_at(bip84_receive, 1).unwrap_unchecked(), "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g"));
+static_assert(a::p2wpkh_address_at(bip84_receive, hd::hardened(0)).unwrap_err() == errc::hardened_required);
+static_assert(a::p2pkh_address_at(bip84_receive, hd::hardened(0)).unwrap_err() == errc::hardened_required);
+static_assert(a::p2sh_p2wpkh_address_at(bip84_receive, hd::hardened(0)).unwrap_err() == errc::hardened_required);
 
 static_assert(same(a::ethereum_address_at(parent, 0).unwrap_unchecked(), "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"));
 static_assert(same(a::ethereum_address_at(parent, 1).unwrap_unchecked(), "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"));
@@ -132,4 +145,55 @@ TEST(CryptoAddressDerived, SiblingsAndParentsDiffer)
     EXPECT_NE(a::ethereum_account_at(parent, 0).unwrap(), a::ethereum_account_of(parent.key));
     const auto other = parent.derive_child(0).unwrap();
     EXPECT_NE(a::ethereum_account_at(parent, 1).unwrap(), a::ethereum_account_at(other, 1).unwrap());
+}
+
+TEST(CryptoAddressDerivedBitcoin, Bip84sVectorsFromItsAccountKey)
+{
+    // From the account's zpub, the receive chain and the change chain are a path of two public steps
+    const auto path = [](const char* text) { return hd::derivation_path::parse(text).unwrap(); };
+    EXPECT_EQ(text_of(a::p2wpkh_address_at(bip84_account, path("m/0/0")).unwrap()), "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu");
+    EXPECT_EQ(text_of(a::p2wpkh_address_at(bip84_account, path("m/0/1")).unwrap()), "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g");
+    EXPECT_EQ(text_of(a::p2wpkh_address_at(bip84_account, path("m/1/0")).unwrap()), "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el");
+    EXPECT_EQ(text_of(a::p2wpkh_address_at(bip84_receive, 0).unwrap()), "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu");
+    // the same key on the test network, and its other two kinds of address
+    EXPECT_EQ(text_of(a::p2wpkh_address_at(bip84_receive, 0, a::bitcoin_testnet).unwrap()).substr(0, 4), "tb1q");
+    EXPECT_EQ(text_of(a::p2pkh_address_at(bip84_receive, 0).unwrap())[0], '1');
+    EXPECT_EQ(text_of(a::p2sh_p2wpkh_address_at(bip84_receive, 0).unwrap())[0], '3');
+    // the text's version is checked when it is parsed, with the versions the caller accepts
+    EXPECT_FALSE(hd::extended_public_key::parse(bip84_account_text));
+}
+
+TEST(CryptoAddressDerivedBitcoin, EveryAddressIsThePrivateDerivationsAddress)
+{
+    const auto master = hd::extended_private_key::from_seed(seed).unwrap();
+    for (const char* const chain_path : {"m/84'/0'/0'/0", "m/49'/0'/3'/1", "m/44'/1'/0'/0"}) {
+        const auto chain = master.derive(hd::derivation_path::parse(chain_path).unwrap()).unwrap();
+        const hd::extended_public_key pub = chain.public_key();
+        for (const auto* network : {&a::bitcoin_mainnet, &a::bitcoin_testnet, &a::bitcoin_regtest})
+            for (const std::uint32_t i : {0u, 1u, 2u, 19u, 20u, 1000u, 0x7fffffffu}) {
+                const auto key = chain.derive_child(i).unwrap().public_key().key;
+                EXPECT_EQ(text_of(a::p2wpkh_address_at(pub, i, *network).unwrap()), text_of(a::p2wpkh_address(key, *network).unwrap())) << chain_path << "/" << i;
+                EXPECT_EQ(text_of(a::p2sh_p2wpkh_address_at(pub, i, *network).unwrap()), text_of(a::p2sh_p2wpkh_address(key, *network))) << chain_path << "/" << i;
+                EXPECT_EQ(text_of(a::p2pkh_address_at(pub, i, *network).unwrap()), text_of(a::p2pkh_address(key, *network))) << chain_path << "/" << i;
+            }
+    }
+}
+
+TEST(CryptoAddressDerivedBitcoin, AHardenedIndexIsRefusedAndAPathIsItsSteps)
+{
+    for (const std::uint32_t i : {0x80000000u, 0xffffffffu}) {
+        EXPECT_EQ(a::p2wpkh_address_at(bip84_receive, i).unwrap_err(), errc::hardened_required);
+        EXPECT_EQ(a::p2sh_p2wpkh_address_at(bip84_receive, i).unwrap_err(), errc::hardened_required);
+        EXPECT_EQ(a::p2pkh_address_at(bip84_receive, i).unwrap_err(), errc::hardened_required);
+    }
+    const auto hardened = hd::derivation_path::parse("m/0/1'").unwrap();
+    EXPECT_EQ(a::p2wpkh_address_at(bip84_account, hardened).unwrap_err(), errc::hardened_required);
+    EXPECT_EQ(a::p2sh_p2wpkh_address_at(bip84_account, hardened).unwrap_err(), errc::hardened_required);
+    EXPECT_EQ(a::p2pkh_address_at(bip84_account, hardened).unwrap_err(), errc::hardened_required);
+    const auto two = hd::derivation_path::parse("m/0/7").unwrap();
+    EXPECT_EQ(text_of(a::p2pkh_address_at(bip84_account, two).unwrap()), text_of(a::p2pkh_address_at(bip84_receive, 7).unwrap()));
+    EXPECT_EQ(text_of(a::p2sh_p2wpkh_address_at(bip84_account, two).unwrap()), text_of(a::p2sh_p2wpkh_address_at(bip84_receive, 7).unwrap()));
+    // a network whose HRP no bech32 text may carry
+    constexpr a::bitcoin_network bad{"B C", 0x00, 0x05, 0x80};
+    EXPECT_EQ(a::p2wpkh_address_at(bip84_receive, 0, bad).unwrap_err(), errc::invalid_hrp);
 }

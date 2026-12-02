@@ -1218,6 +1218,48 @@ def gen_xpub_addresses(pool, fx):
     fx.append(f)
 
 
+def gen_xpub_bitcoin_addresses(pool, fx):
+    rng = random.Random("xpub bitcoin addresses v1")
+    f = Fixture("xpub_bitcoin_addresses.txt",
+                "Bitcoin's addresses of an extended public key's child: BIP-32 public derivation, then the key's addresses",
+                "parent xpub, child index, then on the main network P2PKH, P2SH-P2WPKH (BIP-49), P2WPKH (BIP-84), "
+                "then the same three on the test network",
+                ["The parents are receive and change chains at purposes 44', 49' and 84' of random seeds, all written",
+                 "as xpub: the text's version does not choose the address, the caller does. The child key is every",
+                 "BIP-32 oracle's; its addresses are bitcoinjs'."])
+    roots = []
+    for i in range(12):
+        roots.append({"seed": hx(rand_bytes(rng, rng.choice([16, 32, 64]))),
+                      "path": path_text([[44, 49, 84][i % 3] | H, rng.randrange(2) | H, rng.randrange(4) | H, rng.randrange(2)])})
+    parents = []
+    for case, ans in zip(roots, pool.ask("bip32", roots)):
+        v, libs = consensus(pool, f.name + " parent", case, ans, lambda lib, a: refused_or(a, "xpub"))
+        if not v:
+            fail(f.name, case, "no parent key")
+            continue
+        parents.append(v[0])
+    cases = []
+    for xpub in parents:
+        cases += [{"xpub": xpub, "index": i} for i in list(range(5)) + [rng.randrange(2**31) for _ in range(2)] + [2**31 - 1]]
+    kept = []
+    for case, ans in zip(cases, pool.ask("xpub_child", cases)):
+        v, libs = consensus(pool, f.name, case, ans, lambda lib, a: refused_or(a, "xpub"))
+        pub = ans.get("bitcoinjs", {}).get("pub")
+        if not v or not pub or len(pub) != 66:
+            fail(f.name, case, "no child key")
+            continue
+        kept.append((case, pub, libs))
+    main = pool.ask("addresses", [{"pub": pub} for _, pub, _ in kept])
+    test = pool.ask("addresses", [{"pub": pub, "testnet": True} for _, pub, _ in kept])
+    three = lambda lib, a: [a["p2pkh"], a["p2sh_p2wpkh"], a["p2wpkh"]]
+    for (case, pub, libs), m, t in zip(kept, main, test):
+        mv, ml = consensus(pool, f.name + " main", {"pub": pub}, m, three)
+        tv, tl = consensus(pool, f.name + " test", {"pub": pub}, t, three)
+        if ml and tl:
+            f.add([case["xpub"], case["index"]] + mv + tv, libs + ml + tl)
+    fx.append(f)
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # RSA: test keys made here from fixed seeds (they sign nothing but these fixtures), signatures and verdicts from the
 # oracles
@@ -1768,6 +1810,7 @@ def generate():
         gen_jose(pool, fx)
         gen_p384(pool, fx)
         gen_xpub_addresses(pool, fx)
+        gen_xpub_bitcoin_addresses(pool, fx)
         files = {f.name: f.text(pool) for f in fx}
         manifest = pool.manifest()
         manifest["fixtures"] = {f.name: {"cases": len(f.rows), "oracles": sorted(f.libs)} for f in fx}

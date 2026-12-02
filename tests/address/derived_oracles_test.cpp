@@ -5,7 +5,8 @@
 //  Copyright 2010-2026 Saxon Herschel Nicholls
 //
 //  The address of an extended public key's child against ethers' HDNodeWallet and bitcoinjs' bip32 (the child key
-//  and its Ethereum address) and the base58check oracles (TRON's text), tests/fixtures/oracles/xpub_addresses.txt.
+//  and its Ethereum address) and the base58check oracles (TRON's text), tests/fixtures/oracles/xpub_addresses.txt;
+//  Bitcoin's three addresses of each child on both networks against bitcoinjs, xpub_bitcoin_addresses.txt.
 //
 #include <snicholls/crypto/address/derived.hpp>
 #include <snicholls/crypto/test/oracles.hpp>
@@ -43,4 +44,22 @@ TEST(CryptoAddressDerivedOracles, ChildAddressesAgreeWithEveryOracle)
     }
     EXPECT_EQ(rows, 420);
     EXPECT_EQ(refused, 84);
+}
+
+TEST(CryptoAddressDerivedOracles, BitcoinChildAddressesAgreeWithBitcoinjs)
+{
+    int rows = 0;
+    for (const auto& f : oracle_rows("xpub_bitcoin_addresses.txt")) {
+        const auto parent = hd::extended_public_key::parse(f[0]).unwrap();
+        const auto index = static_cast<std::uint32_t>(std::stoul(f[1]));
+        std::size_t column = 2;
+        for (const auto* network : {&a::bitcoin_mainnet, &a::bitcoin_testnet}) {
+            EXPECT_EQ(text_of(a::p2pkh_address_at(parent, index, *network).unwrap()), f[column]) << f[0] << " " << f[1];
+            EXPECT_EQ(text_of(a::p2sh_p2wpkh_address_at(parent, index, *network).unwrap()), f[column + 1]) << f[0] << " " << f[1];
+            EXPECT_EQ(text_of(a::p2wpkh_address_at(parent, index, *network).unwrap()), f[column + 2]) << f[0] << " " << f[1];
+            column += 3;
+        }
+        ++rows;
+    }
+    EXPECT_EQ(rows, 96);
 }

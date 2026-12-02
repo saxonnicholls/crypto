@@ -65,6 +65,15 @@ void TronAddressAt(benchmark::State& state)
 }
 BENCHMARK(TronAddressAt);
 
+void P2wpkhAddressAt(benchmark::State& state)
+{
+    const auto& k = account();
+    std::uint32_t i = 0;
+    for (auto _ : state)
+        benchmark::DoNotOptimize(a::p2wpkh_address_at(k, i++ & 0x7fffffffu));
+}
+BENCHMARK(P2wpkhAddressAt);
+
 } // namespace
 
 int main(int argc, char** argv)

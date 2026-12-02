@@ -5,9 +5,10 @@
 //  Copyright 2010-2026 Saxon Herschel Nicholls
 //
 
-// A deposit address for each customer from an account's extended public key alone: the Ethereum and TRON addresses
-// of its children, at compile time and at run time, and a hardened index refused. The key is the development
-// mnemonic's ("test test ... junk"), published in every local EVM node's documentation.
+// A deposit address for each customer from an account's extended public key alone: the Ethereum, TRON and Bitcoin
+// addresses of its children, at compile time and at run time, and a hardened index refused. The key is the development
+// mnemonic's ("test test ... junk"), published in every local EVM node's documentation; the Bitcoin key is BIP-84's
+// own test vector.
 #include <snicholls/crypto/address/derived.hpp>
 
 #include <cstdio>
@@ -40,7 +41,17 @@ int main()
 
     // A hardened child cannot be derived from a public key, and is not quietly made non-hardened
     const auto hardened = address::ethereum_address_at(account, hd::hardened(1));
+
+    // Bitcoin: a BIP-84 account's zpub, read with the versions this wallet accepts; the receive chain is its child 0
+    static constexpr auto bitcoin_account =
+        hd::extended_public_key::parse(
+            "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs", hd::bip84_mainnet)
+            .unwrap_unchecked();
+    const auto bitcoin = address::p2wpkh_address_at(bitcoin_account, hd::derivation_path::parse("m/0/1").unwrap());
     //! [derived]
+    if (!bitcoin || std::string(bitcoin->data(), bitcoin->size()) != "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g")
+        return 1;
+    std::printf("bitcoin    %.*s\n", static_cast<int>(bitcoin->size()), bitcoin->data());
     if (!ethereum || !tron || !bytes || !by_path)
         return 1;
     const std::string e(ethereum->data(), ethereum->size()), t(tron->data(), tron->size()), p(by_path->data(), by_path->size());
