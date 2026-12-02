@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -26,6 +27,9 @@ using snicholls::crypto::test::to_hex;
 static_assert(d::sha256::hash({})[0] == 0xe3);
 static_assert(d::sha512::hash({})[0] == 0xcf);
 static_assert(d::ripemd160::hash({})[0] == 0x9c);
+static_assert(d::sha3_256::hash({})[0] == 0xa7);
+static_assert(d::shake128::hash<4>({}) == std::array<std::uint8_t, 4>{0x7f, 0x9c, 0x2b, 0xa4});
+static_assert(d::shake256::hash<4>({}) == std::array<std::uint8_t, 4>{0x46, 0xb9, 0xdd, 0x2b});
 
 TEST(CryptoDetailHashes, Sha256Fips180Examples)
 {
@@ -60,6 +64,31 @@ TEST(CryptoDetailHashes, StreamingEqualsOneShotAcrossBlockBoundaries)
         g.update(std::span<const std::uint8_t>(msg).first(split));
         g.update(std::span<const std::uint8_t>(msg).subspan(split));
         EXPECT_EQ(g.finish(), d::sha256::hash(msg)) << split;
+    }
+}
+
+TEST(CryptoDetailHashes, Sha3AndShakeFips202EmptyMessage)
+{
+    EXPECT_EQ(to_hex(d::sha3_256::hash({})), "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a");
+    EXPECT_EQ(to_hex(d::shake128::hash<32>({})), "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26");
+    EXPECT_EQ(to_hex(d::shake256::hash<32>({})), "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f");
+}
+
+TEST(CryptoDetailHashes, ShakeSqueezedInPiecesIsOneStream)
+{
+    // More than two blocks of output, taken whole and in pieces of every size up to a block and a half
+    const auto msg = bytes_of("the same stream however it is taken");
+    const auto whole = d::shake128::hash<400>(msg);
+    for (std::size_t piece = 1; piece <= 252; piece += 7) {
+        d::shake128 x;
+        x.update(msg);
+        std::array<std::uint8_t, 400> out{};
+        for (std::size_t done = 0; done < out.size();) {
+            const std::size_t n = std::min(piece, out.size() - done);
+            x.squeeze(std::span<std::uint8_t>(out).subspan(done, n));
+            done += n;
+        }
+        EXPECT_EQ(out, whole) << piece;
     }
 }
 

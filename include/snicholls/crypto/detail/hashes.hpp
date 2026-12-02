@@ -141,6 +141,69 @@ using ripemd160 = wiped_hash<snicholls::ripemd160>;
 // Keccak-256 with Keccak's original padding: Ethereum's and TRON's hash (not SHA3-256)
 using keccak256 = wiped_hash<snicholls::keccak256>;
 
+// SHA-3 (FIPS 202): the hashes of the post-quantum schemes (ML-KEM's H and G, ML-DSA, SLH-DSA, X-Wing)
+using sha3_256 = wiped_hash<snicholls::sha3_256>;
+using sha3_384 = wiped_hash<snicholls::sha3_384>;
+using sha3_512 = wiped_hash<snicholls::sha3_512>;
+
+// One of core's extendable-output functions (SHAKE128, SHAKE256), wiped on destruction: update absorbs, the first
+// squeeze ends the input, and every squeeze continues one output stream, in calls of any size
+template <class Core>
+class wiped_xof {
+    static_assert(std::is_trivially_copyable_v<Core>, "core's sponge state is wiped as a trivially copyable value");
+
+public:
+    using core_type = Core;
+    static constexpr std::size_t block_size = Core::block_size;
+
+    constexpr wiped_xof() noexcept = default;
+    constexpr wiped_xof(const wiped_xof&) noexcept = default;
+    constexpr wiped_xof& operator=(const wiped_xof&) noexcept = default;
+    constexpr ~wiped_xof() { secure_wipe(x_); }
+
+    constexpr void update(std::span<const std::uint8_t> data) noexcept { x_.update(data); }
+
+    constexpr void squeeze(std::span<std::uint8_t> out) noexcept
+    {
+        if (!std::is_constant_evaluated()) {
+            x_.squeeze(std::span<std::byte>(reinterpret_cast<std::byte*>(out.data()), out.size()));
+            return;
+        }
+        std::array<std::byte, block_size> block{};   // core writes std::byte, and a constant expression cannot cast
+        for (std::size_t done = 0; done < out.size();) {
+            const std::size_t n = out.size() - done < block_size ? out.size() - done : block_size;
+            x_.squeeze(std::span<std::byte>(block.data(), n));
+            for (std::size_t i = 0; i < n; ++i)
+                out[done + i] = static_cast<std::uint8_t>(block[i]);
+            done += n;
+        }
+    }
+
+    // The next N bytes of output
+    template <std::size_t N>
+    constexpr std::array<std::uint8_t, N> squeeze() noexcept
+    {
+        std::array<std::uint8_t, N> out{};
+        squeeze(std::span<std::uint8_t>(out));
+        return out;
+    }
+
+    // The first N bytes of output for data
+    template <std::size_t N>
+    static constexpr std::array<std::uint8_t, N> hash(std::span<const std::uint8_t> data) noexcept
+    {
+        wiped_xof x;
+        x.update(data);
+        return x.template squeeze<N>();
+    }
+
+private:
+    Core x_{};
+};
+
+using shake128 = wiped_xof<snicholls::shake128>;
+using shake256 = wiped_xof<snicholls::shake256>;
+
 // HASH160 = RIPEMD-160(SHA-256(x)): BIP-32 key identifiers and fingerprints
 constexpr std::array<std::uint8_t, 20> hash160(std::span<const std::uint8_t> data) noexcept
 {
