@@ -7,13 +7,20 @@
 #
 #  Converts NIST's ACVP test vectors for the hash-based signatures (https://github.com/usnistgov/ACVP-Server,
 #  gen-val/json-files/<algorithm>/internalProjection.json) into the compact line-based fixtures under
-#  tests/fixtures/slhdsa/, which the tests read at run time. The JSON is downloaded by hand into a directory of
+#  tests/fixtures/slhdsa/ and tests/fixtures/lms/, which the tests read at run time. The JSON is downloaded by hand into a directory of
 #  its own, one sub-directory per algorithm as in the repository, and passed here; this script never fetches
 #  anything, so a fixture is reproducible from the recorded source files alone (their SHA-256 values are in
 #  tests/fixtures/README.md and in each fixture's header).
 #
 #      python3 -I scripts/generate_hash_signature_fixtures.py --source DIR --tag TAG          write every fixture
 #      python3 -I scripts/generate_hash_signature_fixtures.py --source DIR --tag TAG --check  compare, write nothing
+#      python3 -I scripts/generate_hash_signature_fixtures.py --rfc8554 rfc8554.txt           RFC 8554's Appendix F
+#      python3 -I scripts/generate_hash_signature_fixtures.py --rfc9858 rfc9858.txt           RFC 9858's Appendix A
+#
+#  The RFC modes read the RFCs' plain text (https://www.rfc-editor.org/rfc/rfc8554.txt and rfc9858.txt) and write
+#  tests/fixtures/lms/rfc8554.txt and rfc9858.txt: the HSS public key, message and signature of each test case,
+#  each the concatenation of the values the RFC prints, as the RFC says. ACVP's LMS sigVer file is small and is
+#  kept whole.
 #
 #  The SLH-DSA files are 38 MB and 31 MB, since a signature is up to 49,856 bytes, so the fixtures are a stated
 #  subset, chosen by rule and never by hand (the rules are the tables below):
@@ -37,6 +44,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -139,11 +147,79 @@ def slh_dsa_sigver(data):
         lines, key=lambda line: int(line.split()[0]))
 
 
+def lms_sigver(data):
+    """LMS-sigVer-1.0: every test, the group's parameter sets and LMS public key repeated on each."""
+    lines = []
+    for g in data["testGroups"]:
+        for t in g["tests"]:
+            lines.append("%d %s %s %s %s %s %s %s" % (
+                t["tcId"], g["lmsMode"], g["lmOtsMode"], field(g["publicKey"]), field(t["message"]), field(t["signature"]),
+                "valid" if t["testPassed"] else "invalid", t["reason"].replace(" ", "_")))
+    return ["tcId", "lmsMode", "lmOtsMode", "publicKey", "message", "signature", "result", "reason"], lines
+
+
+HEX_VALUE = re.compile(r"^[0-9a-f]{2,}$")
+
+
+def rfc_value(line):
+    """The hexadecimal value on a line of an RFC's test case ("name value", or a continuation "value"), or None.
+    The comment after "#" and the text between bars are not part of it."""
+    tokens = line.split("#")[0].split("|")[0].split()
+    if 1 <= len(tokens) <= 3 and HEX_VALUE.match(tokens[-1]) and len(tokens[-1]) % 2 == 0:
+        return tokens[-1]
+    return None
+
+
+def rfc_test_cases(text, heading, caption):
+    """The test cases of an RFC's appendix as {number: {"public key": hex, "message": hex, "signature": hex}}.
+    RFC 8554 puts a heading before each block ("Test Case 1 Public Key"); RFC 9858 puts a caption after it
+    ("Figure 2: Public Key for SHA-256/192"), four blocks to a case. Page headers and footers hold no value."""
+    cases = {}
+    kind, number, block, figures = None, 0, [], 0
+    for line in text.splitlines():
+        before = heading.match(line) if heading else None
+        after = caption.match(line) if caption else None
+        if before:
+            number, kind, block = int(before.group(1)), before.group(2).lower(), []
+            cases.setdefault(number, {})[kind] = ""
+        elif after:
+            figures += 1
+            cases.setdefault((figures + 3) // 4, {})[after.group(1).lower()] = "".join(block)
+            block = []
+        elif heading and kind and line and not line.startswith(" ") and not line.startswith("McGrew") and not line.startswith("RFC 8554"):
+            kind = None   # the next section of the document
+        else:
+            value = rfc_value(line)
+            if value and heading and kind:
+                cases[number][kind] += value
+            elif value:
+                block.append(value)
+    return cases
+
+
+def rfc_fixture(path, name, title, heading, caption):
+    raw = open(path, "rb").read()
+    cases = rfc_test_cases(raw.decode("utf-8"), heading, caption)
+    lines = ["%d %s %s %s" % (n, c["public key"], c["message"], c["signature"]) for n, c in sorted(cases.items())]
+    return "\n".join([
+        "# %s, converted by scripts/generate_hash_signature_fixtures.py" % title,
+        "# Source: https://www.rfc-editor.org/rfc/%s.txt, SHA-256 %s" % (name, hashlib.sha256(raw).hexdigest()),
+        "# Fields: testCase hssPublicKey message hssSignature",
+    ] + lines) + "\n"
+
+
+RFCS = {
+    "rfc8554": ("RFC 8554, Appendix F (Test Cases)", re.compile(r"^   Test Case (\d+) (Private Key|Public Key|Message|Signature)$"), None),
+    "rfc9858": ("RFC 9858, Appendix A (Test Cases)", None, re.compile(r"^\s+Figure \d+: (Private Key|Public Key|Message|Signature) for ")),
+}
+
+
 # algorithm directory -> (fixture, converter)
 CONVERTERS = {
     "SLH-DSA-keyGen-FIPS205": ("slhdsa/acvp_keygen.txt", slh_dsa_keygen),
     "SLH-DSA-sigGen-FIPS205": ("slhdsa/acvp_siggen.txt", slh_dsa_siggen),
     "SLH-DSA-sigVer-FIPS205": ("slhdsa/acvp_sigver.txt", slh_dsa_sigver),
+    "LMS-sigVer-1.0": ("lms/acvp_sigver.txt", lms_sigver),
 }
 
 
@@ -158,12 +234,35 @@ def header(algorithm, source_sha, tag, fields):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--source", required=True, help="directory holding <algorithm>/internalProjection.json")
-    ap.add_argument("--tag", required=True, help="the ACVP-Server tag the files were downloaded from")
+    ap.add_argument("--source", help="directory holding <algorithm>/internalProjection.json")
+    ap.add_argument("--tag", help="the ACVP-Server tag the files were downloaded from")
+    ap.add_argument("--rfc8554", help="RFC 8554's plain text, to write lms/rfc8554.txt")
+    ap.add_argument("--rfc9858", help="RFC 9858's plain text, to write lms/rfc9858.txt")
     ap.add_argument("--check", action="store_true", help="compare with the committed fixtures, write nothing")
     args = ap.parse_args()
 
     stale = []
+    for name, (title, heading, caption) in sorted(RFCS.items()):
+        path = getattr(args, name)
+        if not path:
+            continue
+        text = rfc_fixture(path, name, title, heading, caption)
+        out = os.path.join(FIXTURES, "lms", name + ".txt")
+        if args.check:
+            if not os.path.exists(out) or open(out, encoding="utf-8").read() != text:
+                stale.append("lms/%s.txt" % name)
+            continue
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print("lms/%s.txt: %d test cases" % (name, text.count("\n") - 3))
+    if args.rfc8554 or args.rfc9858:
+        if stale:
+            print("stale: " + ", ".join(stale), file=sys.stderr)
+        return 1 if stale else 0
+    if not args.source or not args.tag:
+        ap.error("--source and --tag are required for the ACVP files")
+
     for algorithm, (target, convert) in sorted(CONVERTERS.items()):
         path = os.path.join(args.source, algorithm, "internalProjection.json")
         if not os.path.exists(path):

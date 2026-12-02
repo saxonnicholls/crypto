@@ -55,6 +55,10 @@
 /// \ingroup crypto
 /// \brief Shamir's secret sharing over GF(2^8): a secret split so that any k of n shares rebuild it.
 
+/// \defgroup lms LMS and HSS
+/// \ingroup crypto
+/// \brief LMS and HSS (RFC 8554, NIST SP 800-208), the stateful hash-based signatures: verification only.
+
 /// \defgroup slhdsa SLH-DSA
 /// \ingroup crypto
 /// \brief SLH-DSA (FIPS 205), the stateless hash-based signature: all twelve parameter sets, signing and verifying.
@@ -95,6 +99,7 @@
 #include <snicholls/crypto/hpke/hpke.hpp>
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
+#include <snicholls/crypto/lms/lms.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
 #include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
