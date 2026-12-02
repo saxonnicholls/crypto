@@ -19,6 +19,8 @@ add_executable(snicholls_crypto_tests
     address/bech32_test.cpp
     address/bech32_oracles_test.cpp
     address/bitcoin_test.cpp
+    address/derived_test.cpp
+    address/derived_oracles_test.cpp
     address/ethereum_test.cpp
     address/solana_test.cpp
     address/tron_test.cpp

@@ -1154,6 +1154,71 @@ def gen_addresses(pool, fx):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# The address of an extended public key's child (address/derived.hpp)
+
+DEVELOPMENT_MNEMONIC = "test test test test test test test test test test test junk"   # every local EVM node's
+
+
+def gen_xpub_addresses(pool, fx):
+    rng = random.Random("xpub addresses v1")
+    f = Fixture("xpub_addresses.txt",
+                "The address of an extended public key's child: BIP-32 public derivation, then the key's address",
+                "parent xpub, child index, child xpub ('-': refused), Ethereum address (EIP-55), TRON address",
+                ["Indices at or above 2^31 are hardened: every oracle refuses to derive them from a public key.",
+                 "The first parent is m/44'/60'/0'/0 of the development mnemonic local EVM nodes use. The child",
+                 "xpub is every oracle's; the EIP-55 text is ethers'; the TRON text is the base58check oracles'",
+                 "encoding of 0x41 and the address's 20 bytes."])
+    # The parents: account-level public keys the BIP-32 oracles agree on
+    dev = pool.ask("bip39_seed", [{"words": DEVELOPMENT_MNEMONIC, "pass": ""}])[0]
+    seed, _ = consensus(pool, f.name + " seed", {"words": DEVELOPMENT_MNEMONIC}, dev, lambda lib, a: a["seed"])
+    roots = [{"seed": seed, "path": "m/44'/60'/0'/0"}]
+    for i in range(20):
+        coin = [60, 195, 0, rng.randrange(2**31)][i % 4]
+        roots.append({"seed": hx(rand_bytes(rng, rng.choice([16, 32, 64]))),
+                      "path": path_text([44 | H, coin | H, rng.randrange(4) | H, rng.randrange(2)])})
+    parents = []
+    for case, ans in zip(roots, pool.ask("bip32", roots)):
+        v, libs = consensus(pool, f.name + " parent", case, ans, lambda lib, a: refused_or(a, "xpub"))
+        if not v:
+            fail(f.name, case, "no parent key")
+            continue
+        parents.append(v[0])
+    cases = []
+    for xpub in parents:
+        indices = list(range(10)) + [rng.randrange(2**31) for _ in range(5)] + [2**31 - 1]
+        indices += [2**31, 2**31 + 1, rng.randrange(2**31, 2**32), 2**32 - 1]
+        cases += [{"xpub": xpub, "index": i} for i in indices]
+    answers = pool.ask("xpub_child", cases)
+    kept = []
+    for case, ans in zip(cases, answers):
+        v, libs = consensus(pool, f.name, case, ans, lambda lib, a: refused_or(a, "xpub"))
+        if not libs:
+            continue
+        if (v is None) != (case["index"] >= 2**31):
+            fail(f.name, case, "a hardened index derived, or a non-hardened one refused")
+            continue
+        addr = ans["ethers"].get("addr") if v else None
+        if v and not (addr and len(addr) == 42 and addr[:2] == "0x" and all(c in "0123456789abcdefABCDEF" for c in addr[2:])):
+            fail(f.name, case, "ethers gave no address")
+            continue
+        kept.append((case, v[0] if v else None, addr, libs))
+    derived = [k for k in kept if k[1]]
+    tron = pool.ask("base58check_encode", [{"p": "41" + addr[2:].lower()} for _, _, addr, _ in derived])
+    texts = {}
+    for (case, _, addr, _), ans in zip(derived, tron):
+        t, tl = consensus(pool, f.name + " tron", {"addr": addr}, ans, lambda lib, a: a["t"])
+        if tl:
+            texts[(case["xpub"], case["index"])] = (t, tl)
+    for case, child, addr, libs in kept:
+        if child is None:
+            f.add([case["xpub"], case["index"], None, None, None], libs)
+        elif (case["xpub"], case["index"]) in texts:
+            t, tl = texts[(case["xpub"], case["index"])]
+            f.add([case["xpub"], case["index"], child, addr, t], libs + tl)
+    fx.append(f)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # RSA: test keys made here from fixed seeds (they sign nothing but these fixtures), signatures and verdicts from the
 # oracles
 
@@ -1702,6 +1767,7 @@ def generate():
         gen_aead(pool, fx)
         gen_jose(pool, fx)
         gen_p384(pool, fx)
+        gen_xpub_addresses(pool, fx)
         files = {f.name: f.text(pool) for f in fx}
         manifest = pool.manifest()
         manifest["fixtures"] = {f.name: {"cases": len(f.rows), "oracles": sorted(f.libs)} for f in fx}

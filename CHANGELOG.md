@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+The address of an extended public key's child: a deposit address for each customer from an account's `xpub`, with
+no private key held. Additive.
+
+- `address/derived.hpp`: `ethereum_account_at`, `ethereum_address_at` and `tron_address_at`, each taking an
+  `hd::extended_public_key` and a child index, or a path of non-hardened indices below the key. `constexpr`,
+  public data only. A hardened index is refused (`errc::hardened_required`), never made non-hardened.
+- Tests: the development mnemonic's first accounts as `static_assert`s from its account's `xpub`; every address
+  against the private derivation of the same path; a new oracle fixture, `xpub_addresses.txt` (ethers, bitcoinjs'
+  bip32 and the SLIP-10 reference for the child key, ethers for the EIP-55 text, the base58check oracles for
+  TRON's). A demo and a benchmark.
+
 ## 0.6.1 (2026-12-01)
 
 core v0.29.2: pins snicholls-core at v0.29.2 (still required at 0.23.1 or later); tooling stays at v0.3.2. No

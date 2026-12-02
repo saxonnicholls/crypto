@@ -305,11 +305,21 @@
       "oracles": [
         "pynacl"
       ]
+    },
+    "xpub_addresses.txt": {
+      "cases": 420,
+      "oracles": [
+        "base58",
+        "bitcoinjs",
+        "bs58_rs",
+        "ethers",
+        "slip10"
+      ]
     }
   },
   "oracles": {
     "base58": {
-      "answers": 907,
+      "answers": 1243,
       "program": "python",
       "version": "2.1.1"
     },
@@ -319,7 +329,7 @@
       "version": "bech32 0.12.0"
     },
     "bip32_rs": {
-      "answers": 307,
+      "answers": 328,
       "program": "rust",
       "version": "bip32 0.6.0"
     },
@@ -329,17 +339,17 @@
       "version": "sipa/bech32 7a7d7ab158db"
     },
     "bip39_rs": {
-      "answers": 1500,
+      "answers": 1501,
       "program": "rust",
       "version": "bip39 3.0.0"
     },
     "bitcoinjs": {
-      "answers": 3101,
+      "answers": 3878,
       "program": "node",
       "version": "bitcoinjs-lib 7.0.5, bip32 5.0.1, tiny-secp256k1 2.2.5, bs58check 4.0.0"
     },
     "bs58_rs": {
-      "answers": 907,
+      "answers": 1243,
       "program": "rust",
       "version": "bs58 0.5.1"
     },
@@ -364,7 +374,7 @@
       "version": "2.0.0"
     },
     "ethers": {
-      "answers": 6505,
+      "answers": 6947,
       "program": "node",
       "version": "6.17.0"
     },
@@ -379,7 +389,7 @@
       "version": "k256 0.14.0"
     },
     "mnemonic": {
-      "answers": 1500,
+      "answers": 1501,
       "program": "python",
       "version": "0.21"
     },
@@ -439,7 +449,7 @@
       "version": "rsa 0.10.0"
     },
     "scure_bip39": {
-      "answers": 1500,
+      "answers": 1501,
       "program": "node",
       "version": "2.4.0"
     },
@@ -449,7 +459,7 @@
       "version": "secp256k1 0.33.1 (secp256k1-sys 0.14.1)"
     },
     "slip10": {
-      "answers": 1000,
+      "answers": 1441,
       "program": "python",
       "version": "1.1.0"
     },

@@ -470,6 +470,12 @@ def slip10_op(q):
             return {"xprv": node.get_xpriv_from_path(q["path"]), "xpub": node.get_xpub_from_path(q["path"])}
         except Exception as e:
             raise Refused(str(e))
+    if op == "xpub_child":
+        # CKDpub: the child of an extended public key
+        try:
+            return {"xpub": slip10_lib.SLIP10.from_xpub(q["xpub"]).get_xpub_from_path([q["index"]])}
+        except Exception as e:
+            raise Refused(str(e))
     if op == "slip10_ed25519":
         node = slip10_lib.SLIP10.from_seed(b(q["seed"]), curve_name="ed25519")
         try:
@@ -525,7 +531,7 @@ LIBS = {
                ["ed25519_sign", "ed25519_verify", "x25519", "chacha_seal", "chacha_open", "xchacha_seal", "xchacha_open"]),
     "mnemonic": (mnemonic_op, lambda: mnemonic_lib.__version__ if hasattr(mnemonic_lib, "__version__") else "0.21",
                  ["bip39_from_entropy", "bip39_to_entropy", "bip39_seed"]),
-    "slip10": (slip10_op, lambda: _dist_version("slip10"), ["bip32", "slip10_ed25519"]),
+    "slip10": (slip10_op, lambda: _dist_version("slip10"), ["bip32", "slip10_ed25519", "xpub_child"]),
     "base58": (base58_op, lambda: _dist_version("base58"), ["base58check_encode", "base58check_decode"]),
     "bip350_ref": (bip350_op, lambda: "sipa/bech32 " + open(os.path.join(os.path.dirname(segwit_addr.__file__),
                                                                          "COMMIT")).read().strip()[:12],

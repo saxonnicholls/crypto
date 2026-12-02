@@ -149,6 +149,7 @@ The differences found and stated (each in the fixture's header too):
 | BIP-39 text | python-mnemonic, ethers, @scure/bip39, bip39 crate | normalise case or whitespace first | canonical text only (CLAUDE.md rule 8); all agree on every canonical text and every checksum, word or length error |
 | BIP-32 | bip32 crate 0.6 | seeds of 16, 32 or 64 bytes only | any length from 16 to 64, as BIP-32 |
 | BIP-32, SLIP-10 | bitcoinjs bip32, ed25519-hd-key | no derivation along the empty path `m` | the master key |
+| Addresses of an xpub's child | ethers, bitcoinjs bip32, the SLIP-10 reference | all refuse a hardened index from a public key; the EIP-55 text is ethers' alone | the same (`errc::hardened_required`) |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | reads an even modulus as a key | refuses it (`errc::invalid_public_key`) |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | accepts rsaEncryption parameters other than NULL (RFC 3279 requires NULL) | refuses them |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | reads an INTEGER with its top bit set (negative in DER) as its unsigned magnitude, for the modulus or exponent; OpenSSL 4.0 refuses it | refuses it |

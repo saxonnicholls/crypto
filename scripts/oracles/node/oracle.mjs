@@ -262,6 +262,11 @@ const LIBS = {
         const node = refuse(() => ethers.HDNodeWallet.fromSeed("0x" + q.seed).derivePath(q.path));
         return { xprv: node.extendedKey, xpub: node.neuter().extendedKey };
       },
+      // CKDpub: the child of an extended public key, and that child's EIP-55 address
+      xpub_child: (q) => {
+        const child = refuse(() => ethers.HDNodeWallet.fromExtendedKey(q.xpub).deriveChild(q.index));
+        return { xpub: child.extendedKey, addr: child.address };
+      },
     },
   },
   bitcoinjs: {
@@ -271,6 +276,7 @@ const LIBS = {
         const node = refuse(() => bip32.fromSeed(Buffer.from(q.seed, "hex")).derivePath(q.path));
         return { xprv: node.toBase58(), xpub: node.neutered().toBase58() };
       },
+      xpub_child: (q) => ({ xpub: refuse(() => bip32.fromBase58(q.xpub).derive(q.index)).toBase58() }),
       base58check_encode: (q) => ({ t: bs58check.encode(bytes(q.p)) }),
       base58check_decode: (q) => ({ p: hex(refuse(() => bs58check.decode(q.t))) }),
       segwit_encode: (q) => ({ addr: refuse(() => bitcoin.address.toBech32(bytes(q.prog), q.ver, q.hrp)) }),

@@ -65,6 +65,7 @@
 #include <snicholls/crypto/address/base58check.hpp>
 #include <snicholls/crypto/address/bech32.hpp>
 #include <snicholls/crypto/address/bitcoin.hpp>
+#include <snicholls/crypto/address/derived.hpp>
 #include <snicholls/crypto/address/ethereum.hpp>
 #include <snicholls/crypto/address/solana.hpp>
 #include <snicholls/crypto/address/tron.hpp>
