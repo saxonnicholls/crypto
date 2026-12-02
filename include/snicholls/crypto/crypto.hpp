@@ -88,6 +88,7 @@
 #include <snicholls/crypto/hd/bip32.hpp>
 #include <snicholls/crypto/hd/path.hpp>
 #include <snicholls/crypto/hd/slip10.hpp>
+#include <snicholls/crypto/hpke/hpke.hpp>
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
