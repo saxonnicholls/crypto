@@ -172,6 +172,24 @@ The English word list itself is compiled into `include/snicholls/crypto/bip39/wo
 every BIP-39 implementation). The word lists are part of BIP-39, whose header states `License: MIT`. The CTest
 `generated.bip39_wordlist_is_official` recomputes that SHA-256 from the header's words, offline.
 
+## FN-DSA, Falcon (`fndsa/`)
+
+The known-answer tests of the Falcon round-3 submission, `falcon-round3.zip` from <https://falcon-sign.info>
+(archive SHA-256 `d625407dbda9e5835f610aaeba1147e029988a6610e0107dfd292033138e1d47`), which implements the Falcon
+specification version 1.2 (2020-10-01); MIT. No FIPS 206, final or draft, and no ACVP vectors for FN-DSA existed on
+2026-12-03. Converted by `scripts/generate_fndsa_fixtures.py --source <the archive's KAT directory>`.
+
+| Fixture | Source file | Source SHA-256 | Tests |
+|---|---|---|---|
+| `fndsa/falcon512_kat.txt` | `KAT/falcon512-KAT.rsp` (the first 25 of 100: public key, message, signed message) | `dd75c946fdedef4ec46a2bee7e10c65c9126f1a839b9ced6921fd45f7354b5cd` | 25 |
+| `fndsa/falcon1024_kat.txt` | `KAT/falcon1024-KAT.rsp` (the same) | `036a0bf5260573cec44977284dfef756cd1143db9961b981bd1fb55828acb20d` | 25 |
+
+The signed messages are in the NIST API's layout (specification 3.11.6). The specification's own signature
+encodings (3.11.3: padded, unpadded, fixed width) have no published vectors: the test frames each known-answer
+signature's nonce and polynomial in all three and verifies them. Row 0 of the Falcon-512 fixture is also compiled
+in (`tests/support/snicholls/crypto/test/falcon_kat.hpp`), for the compile-time check, the demo and the benchmark;
+a test compares the two.
+
 ## HQC (`hqc/`)
 
 The known-answer tests of the HQC team's reference implementation, <https://gitlab.com/pqc-hqc/hqc>, release
