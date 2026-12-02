@@ -291,6 +291,8 @@ void slhdsa_paths()
     slhdsa_path<slhdsa::sha2_128f>("SLH-DSA-SHA2-128f key generation and signing");
     slhdsa_path<slhdsa::sha2_192f>("SLH-DSA-SHA2-192f key generation and signing");
     slhdsa_path<slhdsa::shake_128f>("SLH-DSA-SHAKE-128f key generation and signing");
+}
+
 // ML-KEM: the seeds d and z and the encapsulation randomness m are secret, and with them the secret vector, the
 // noise, the decrypted message and the shared secrets. What key generation publishes is public: the encapsulation
 // key (its seed rho is declassified inside, since the matrix is sampled from it by rejection), and its copy and
