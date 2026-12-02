@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3 (2026-12-03)
 
 Bitcoin's addresses of an extended public key's child, beside Ethereum's and TRON's. Additive.
 
