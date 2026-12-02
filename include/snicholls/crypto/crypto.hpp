@@ -70,6 +70,10 @@
 /// \ingroup crypto
 /// \brief What a key-encapsulation mechanism is to generic code (`kem_like`, its conformance kit), and X-Wing, the
 /// hybrid of X25519 and ML-KEM-768.
+/// \defgroup fndsa FN-DSA
+/// \ingroup crypto
+/// \brief FN-DSA (Falcon) signature verification, Falcon specification 1.2 (experimental until FIPS 206). No signing.
+
 /// \defgroup hqc HQC
 /// \ingroup crypto
 /// \brief HQC-KEM, the code-based key encapsulation mechanism (specification 5.1; experimental until its FIPS).
@@ -104,6 +108,7 @@
 #include <snicholls/crypto/curve25519/field.hpp>
 #include <snicholls/crypto/curve25519/scalar.hpp>
 #include <snicholls/crypto/curve25519/x25519.hpp>
+#include <snicholls/crypto/fndsa/fn_dsa.hpp>
 #include <snicholls/crypto/hd/bip32.hpp>
 #include <snicholls/crypto/hd/path.hpp>
 #include <snicholls/crypto/hd/slip10.hpp>

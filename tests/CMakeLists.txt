@@ -45,6 +45,7 @@ add_executable(snicholls_crypto_tests
     detail/poly1305_test.cpp
     detail/montgomery_test.cpp
     detail/weierstrass_a3_test.cpp
+    fndsa/fn_dsa_test.cpp
     hd/bip32_test.cpp
     hd/bip32_oracles_test.cpp
     hd/path_test.cpp
