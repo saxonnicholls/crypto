@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2 (2026-12-02)
 
 The address of an extended public key's child: a deposit address for each customer from an account's `xpub`, with
 no private key held. Additive.
