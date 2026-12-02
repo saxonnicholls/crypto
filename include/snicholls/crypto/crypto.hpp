@@ -42,6 +42,11 @@
 /// \ingroup crypto
 /// \brief JWE's key agreement: ECDH-ES and ECDH-ES+A*KW on X25519 and P-256, with JOSE's Concat KDF (RFC 7518 4.6).
 
+/// \defgroup hpke HPKE
+/// \ingroup crypto
+/// \brief Hybrid Public Key Encryption (RFC 9180): DHKEM on X25519 and P-256, HKDF-SHA256 and HKDF-SHA512, AES-GCM and
+/// ChaCha20Poly1305, in the Base, PSK, Auth and AuthPSK modes; the KEM is a concept.
+
 /// \defgroup rsa RSA
 /// \ingroup crypto
 /// \brief RSA signature verification: RSASSA-PKCS1-v1_5 and RSASSA-PSS with SHA-256, SHA-384 and SHA-512.
@@ -83,6 +88,7 @@
 #include <snicholls/crypto/hd/bip32.hpp>
 #include <snicholls/crypto/hd/path.hpp>
 #include <snicholls/crypto/hd/slip10.hpp>
+#include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>

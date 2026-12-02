@@ -39,6 +39,7 @@ snicholls_crypto_add_demo(aead_chacha20_poly1305_demo aead/chacha20_poly1305_dem
 snicholls_crypto_add_demo(p256_ecdh_demo p256/ecdh_demo.cpp)
 snicholls_crypto_add_demo(p256_ecdsa_demo p256/ecdsa_demo.cpp)
 snicholls_crypto_add_demo(jose_ecdh_es_demo jose/ecdh_es_demo.cpp)
+snicholls_crypto_add_demo(hpke_kem_demo hpke/kem_demo.cpp)
 snicholls_crypto_add_demo(p256_field_demo p256/field_demo.cpp)
 snicholls_crypto_add_demo(p256_point_demo p256/point_demo.cpp)
 snicholls_crypto_add_demo(p256_scalar_demo p256/scalar_demo.cpp)

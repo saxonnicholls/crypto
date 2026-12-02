@@ -48,6 +48,7 @@ add_executable(snicholls_crypto_tests
     hd/bip32_test.cpp
     hd/bip32_oracles_test.cpp
     hd/path_test.cpp
+    hpke/kem_test.cpp
     jose/ecdh_es_test.cpp
     jose/ecdh_es_oracles_test.cpp
     hd/slip10_test.cpp
