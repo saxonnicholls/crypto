@@ -81,15 +81,15 @@ Valgrind secret-marking check and the timing test) and its limits are in README.
 
 - `include/snicholls/crypto/<name>.hpp` for the shared pieces (`version`, `error`, `constant_time`, `secret`),
   `include/snicholls/crypto/<area>/<name>.hpp` for the algorithms. `crypto.hpp` is the umbrella (applications only).
-- Areas: `address/` (`base58`, `base58check`, `bech32`, `bitcoin`, `ethereum`, `tron`, `solana`; `snicholls::crypto::address`), `secp256k1/` (`field`,
-  `scalar`, `point`, `keys`, `rfc6979`, `ecdsa`, `schnorr`; `snicholls::crypto::secp256k1`), `curve25519/` (`field`,
+- Areas: `address/` (`base58`, `base58check`, `bech32`, `bitcoin`, `ethereum`, `tron`, `solana`, `derived`; `snicholls::crypto::address`), `secp256k1/` (`field`,
+  `scalar`, `point`, `keys`, `rfc6979`, `ecdsa`, `schnorr`, `taproot`; `snicholls::crypto::secp256k1`), `curve25519/` (`field`,
   `scalar`, `edwards` in `snicholls::crypto::curve25519`; `ed25519`, `x25519` in `snicholls::crypto::ed25519` and
   `snicholls::crypto::x25519`), `bip39/` (`wordlist`, `mnemonic`; `snicholls::crypto::bip39`), `hd/` (`path`,
   `bip32`, `slip10`; `snicholls::crypto::hd`), `rsa/` (`rsa`, verification; `sign`, experimental signing; `snicholls::crypto::rsa`), `p256/` (`field`, `scalar`, `point`,
   `ecdsa`, `ecdh`; `snicholls::crypto::p256`), `p384/` (`field`, `scalar`, `point`, `ecdsa` verification only,
   `ecdh`; `snicholls::crypto::p384`; the NIST curves share `detail/mont.hpp`, `detail/mont_residue.hpp` and
   `detail/weierstrass_a3.hpp`), `jose/` (`ecdh_es`; `snicholls::crypto::jose`), `aead/` (`chacha20_poly1305`, `aes128_gcm`, `aes256_gcm`,
-  `aes_key_wrap`; `snicholls::crypto::aead`). HKDF is core's
+  `aes_key_wrap`; `snicholls::crypto::aead`), `sharing/` (`shamir`; `snicholls::crypto::shamir`). HKDF is core's
   (`hash/kdf.hpp`); ciphers holding keys are crypto's (agreed with core, 24 Nov).
 - `detail/` holds internals (`snicholls::crypto::detail` and `<area>::detail`): tested, not demonstrated, not
   documented by Doxygen. `detail/hashes.hpp` adapts core's hashes: see "Waiting on other libraries".

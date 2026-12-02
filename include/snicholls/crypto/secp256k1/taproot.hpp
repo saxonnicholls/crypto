@@ -68,7 +68,7 @@
 ///   `0xc0`.
 ///
 /// \status
-/// Experimental (0.8).
+/// Experimental (0.7).
 
 #ifndef snicholls_crypto_secp256k1_taproot_hpp
 #define snicholls_crypto_secp256k1_taproot_hpp

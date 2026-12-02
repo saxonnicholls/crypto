@@ -14,12 +14,49 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | | |
 | --- | --- |
-| date | 2026-11-20 |
+| date | 2026-12-03 |
 | machine | Intel(R) Xeon(R) W-3245 CPU @ 3.20GHz, 32 CPUs |
 | OS | Darwin 25.6.0 |
 | compiler | AppleClang 17.0.0.17000309 |
 | build | Release, `build-bench` |
 | min time per benchmark | 0.5 s |
+
+## address_derived_benchmark
+
+`benchmarks/address/derived_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `ParseExtendedPublicKey` | 20.19 us | 1.00x |  |
+| `PublicChildAlone` | 184.77 us | 9.15x |  |
+| `EthereumAddressAt` | 177.25 us | 8.78x |  |
+| `TronAddressAt` | 199.53 us | 9.88x |  |
+| `P2wpkhAddressAt` | 184.22 us | 9.12x |  |
+
+## aes128_gcm_benchmark
+
+`benchmarks/aead/aes128_gcm_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `AeadAes128GcmSeal/64` | 92.23 us | 1.00x |  |
+| `AeadAes128GcmSeal/1024` | 953.20 us | 10.34x |  |
+| `AeadAes128GcmSeal/16384` | 15.29 ms | 165.73x |  |
+| `AeadAes128GcmOpen/64` | 102.24 us | 1.11x |  |
+| `AeadAes128GcmOpen/1024` | 1.07 ms | 11.63x |  |
+| `AeadAes128GcmOpen/16384` | 16.07 ms | 174.20x |  |
+
+## aes256_gcm_benchmark
+
+`benchmarks/aead/aes256_gcm_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `AeadAes256GcmSeal/64` | 131.21 us | 1.01x |  |
+| `AeadAes256GcmSeal/1024` | 1.47 ms | 11.29x |  |
+| `AeadAes256GcmOpen/64` | 130.32 us | 1.00x |  |
+| `AeadAes256GcmOpen/1024` | 1.32 ms | 10.15x |  |
+| `AeadAes256KeyWrap` | 547.01 us | 4.20x |  |
 
 ## base58_benchmark
 
@@ -27,12 +64,12 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `Base58EncodeAddress` | 563.4 ns | 1.98x |  |
-| `Base58DecodeAddress` | 284.4 ns | 1.00x |  |
-| `Base58checkEncodeAddress` | 1.34 us | 4.73x |  |
-| `Base58checkDecodeAddress` | 1.09 us | 3.83x |  |
-| `Base58checkEncodeExtendedKey` | 7.53 us | 26.47x |  |
-| `Base58checkDecodeExtendedKey` | 3.75 us | 13.20x |  |
+| `Base58EncodeAddress` | 706.4 ns | 1.32x |  |
+| `Base58DecodeAddress` | 534.9 ns | 1.00x |  |
+| `Base58checkEncodeAddress` | 1.53 us | 2.86x |  |
+| `Base58checkDecodeAddress` | 1.22 us | 2.27x |  |
+| `Base58checkEncodeExtendedKey` | 8.65 us | 16.16x |  |
+| `Base58checkDecodeExtendedKey` | 6.62 us | 12.38x |  |
 
 ## bech32_benchmark
 
@@ -40,10 +77,10 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `SegwitEncodeP2wpkh` | 211.0 ns | 1.00x |  |
-| `SegwitDecodeP2wpkh` | 323.8 ns | 1.53x |  |
-| `SegwitEncodeTaproot` | 304.3 ns | 1.44x |  |
-| `SegwitDecodeTaproot` | 475.6 ns | 2.25x |  |
+| `SegwitEncodeP2wpkh` | 321.1 ns | 1.00x |  |
+| `SegwitDecodeP2wpkh` | 501.3 ns | 1.56x |  |
+| `SegwitEncodeTaproot` | 529.8 ns | 1.65x |  |
+| `SegwitDecodeTaproot` | 802.4 ns | 2.50x |  |
 
 ## bip32_benchmark
 
@@ -51,12 +88,23 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `MasterFromSeed` | 1.91 us | 1.00x |  |
-| `HardenedChild` | 131.94 us | 69.10x |  |
-| `NonHardenedChild` | 132.03 us | 69.14x |  |
-| `Bip44EthereumPath` | 676.30 us | 354.17x |  |
-| `PublicChild` | 131.54 us | 68.89x |  |
-| `Slip10SolanaPath` | 350.97 us | 183.80x |  |
+| `MasterFromSeed` | 3.08 us | 1.00x |  |
+| `HardenedChild` | 170.71 us | 55.35x |  |
+| `NonHardenedChild` | 172.45 us | 55.91x |  |
+| `Bip44EthereumPath` | 836.47 us | 271.20x |  |
+| `PublicChild` | 166.42 us | 53.96x |  |
+| `Slip10SolanaPath` | 600.74 us | 194.77x |  |
+
+## chacha20_poly1305_benchmark
+
+`benchmarks/aead/chacha20_poly1305_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `AeadChaCha20Poly1305Seal/64` | 711.8 ns | 1.00x |  |
+| `AeadChaCha20Poly1305Seal/16384` | 99.98 us | 140.46x |  |
+| `AeadXChaCha20Poly1305Open/64` | 775.2 ns | 1.09x |  |
+| `AeadXChaCha20Poly1305Open/16384` | 91.97 us | 129.21x |  |
 
 ## ecdsa_benchmark
 
@@ -64,11 +112,11 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `PublicKey` | 138.85 us | 12.34x |  |
-| `Sign` | 170.86 us | 15.19x |  |
-| `Verify` | 200.18 us | 17.80x |  |
-| `Recover` | 198.76 us | 17.67x |  |
-| `ParsePublicKeyCompressed` | 11.25 us | 1.00x |  |
+| `PublicKey` | 162.66 us | 12.81x |  |
+| `Sign` | 215.21 us | 16.95x |  |
+| `Verify` | 236.92 us | 18.66x |  |
+| `Recover` | 245.80 us | 19.36x |  |
+| `ParsePublicKeyCompressed` | 12.69 us | 1.00x |  |
 
 ## ed25519_benchmark
 
@@ -76,11 +124,23 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `Ed25519KeyPairFromSeed` | 84.44 us | 1.46x |  |
-| `Ed25519Sign` | 79.13 us | 1.37x |  |
-| `Ed25519Verify` | 110.32 us | 1.90x |  |
-| `Edwards25519MulBaseConstantTime` | 72.20 us | 1.25x |  |
-| `Edwards25519MulPublicVariableTime` | 57.94 us | 1.00x |  |
+| `Ed25519KeyPairFromSeed` | 88.82 us | 1.54x |  |
+| `Ed25519Sign` | 104.69 us | 1.82x |  |
+| `Ed25519Verify` | 105.39 us | 1.83x |  |
+| `Edwards25519MulBaseConstantTime` | 69.70 us | 1.21x |  |
+| `Edwards25519MulPublicVariableTime` | 57.58 us | 1.00x |  |
+
+## jose_ecdh_es_benchmark
+
+`benchmarks/jose/ecdh_es_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `JoseConcatKdf<16>` | 776.7 ns | 1.00x |  |
+| `JoseConcatKdf<32>` | 787.4 ns | 1.01x |  |
+| `JoseConcatKdf<64>` | 1.64 us | 2.11x |  |
+| `JoseEcdhEsX25519` | 77.34 us | 99.57x |  |
+| `JoseEcdhEsP256` | 241.52 us | 310.98x |  |
 
 ## mnemonic_benchmark
 
@@ -88,9 +148,63 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `EntropyToText` | 67.95 us | 1.18x |  |
-| `ParseText` | 57.53 us | 1.00x |  |
-| `MnemonicToSeed` | 1.74 ms | 30.21x |  |
+| `EntropyToText` | 69.52 us | 1.11x |  |
+| `ParseText` | 62.74 us | 1.00x |  |
+| `MnemonicToSeed` | 2.07 ms | 32.97x |  |
+
+## p256_ecdh_benchmark
+
+`benchmarks/p256/ecdh_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `P256SharedSecret` | 223.91 us | 1.00x |  |
+
+## p256_ecdsa_benchmark
+
+`benchmarks/p256/ecdsa_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `P256PublicKey` | 224.02 us | 1.00x |  |
+| `P256Sign` | 266.01 us | 1.19x |  |
+| `P256Verify` | 291.43 us | 1.30x |  |
+
+## p384_ecdh_benchmark
+
+`benchmarks/p384/ecdh_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `P384SharedSecret` | 658.78 us | 1.00x |  |
+
+## p384_ecdsa_benchmark
+
+`benchmarks/p384/ecdsa_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `P384PublicKey` | 756.99 us | 1.00x |  |
+| `P384Verify` | 895.78 us | 1.18x |  |
+
+## rsa_benchmark
+
+`benchmarks/rsa/rsa_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `RsaKeyFromSpki` | 102.58 us | 2.22x |  |
+| `RsaVerifyRs256` | 46.18 us | 1.00x |  |
+| `RsaVerifyPs256` | 54.83 us | 1.19x |  |
+
+## rsa_sign_benchmark
+
+`benchmarks/rsa/sign_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `RsaSign2048` | 1.64 ms | 1.00x |  |
+| `RsaReadPrivateKey2048` | 1.96 ms | 1.19x |  |
 
 ## schnorr_benchmark
 
@@ -98,9 +212,35 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `XonlyPublicKey` | 129.97 us | 1.00x |  |
-| `SchnorrSign` | 263.05 us | 2.02x |  |
-| `SchnorrVerify` | 175.06 us | 1.35x |  |
+| `XonlyPublicKey` | 147.36 us | 1.00x |  |
+| `SchnorrSign` | 302.49 us | 2.05x |  |
+| `SchnorrVerify` | 219.56 us | 1.49x |  |
+
+## sharing_shamir_benchmark
+
+`benchmarks/sharing/shamir_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `Split<3, 2>` | 959.6 ns | 2.31x |  |
+| `Split<5, 3>` | 1.53 us | 3.69x |  |
+| `Split<9, 5>` | 6.53 us | 15.74x |  |
+| `Combine<3, 2, 2>` | 415.1 ns | 1.00x |  |
+| `Combine<3, 2, 3>` | 781.0 ns | 1.88x |  |
+| `Combine<5, 3, 3>` | 629.0 ns | 1.52x |  |
+| `Combine<9, 5, 5>` | 1.09 us | 2.64x |  |
+| `Combine<9, 5, 9>` | 5.60 us | 13.50x |  |
+
+## taproot_benchmark
+
+`benchmarks/secp256k1/taproot_benchmark.cpp`
+
+| benchmark | time | relative | throughput |
+| --- | ---: | ---: | ---: |
+| `TaprootOutputKey` | 153.71 us | 134.52x |  |
+| `TaprootTweakedKey` | 142.42 us | 124.64x |  |
+| `TapleafHash` | 1.14 us | 1.00x |  |
+| `P2trAddress` | 170.68 us | 149.37x |  |
 
 ## x25519_benchmark
 
@@ -108,5 +248,5 @@ and commit the result. The "relative" column is each row's time over the fastest
 
 | benchmark | time | relative | throughput |
 | --- | ---: | ---: | ---: |
-| `X25519PublicKey` | 64.20 us | 1.00x |  |
-| `X25519SharedSecret` | 63.94 us | 1.00x |  |
+| `X25519PublicKey` | 87.26 us | 1.22x |  |
+| `X25519SharedSecret` | 71.35 us | 1.00x |  |

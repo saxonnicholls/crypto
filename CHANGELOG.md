@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased: taproot
+## 0.7.0 (2026-12-03)
+
+Taproot keys and addresses, and Shamir's secret sharing. Additive: a new header in `secp256k1/`, a new area,
+`sharing/`, and five new `errc` values.
+
+### Taproot
 
 Taproot keys and addresses (BIP-341, BIP-86), which a Bitcoin wallet needs to receive at `bc1p...` and to spend
 from it. Additive.
@@ -21,7 +26,7 @@ from it. Additive.
   key), and the P2TR column of `key_addresses.txt`, which the library now computes for itself. A demo and a
   benchmark.
 
-## Unreleased: secret sharing
+### Secret sharing
 
 Shamir's secret sharing, for a key held by several people. Additive: a new area, `sharing/`.
 
