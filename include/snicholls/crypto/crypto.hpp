@@ -46,6 +46,10 @@
 /// \ingroup crypto
 /// \brief Hybrid Public Key Encryption (RFC 9180): DHKEM on X25519 and P-256, HKDF-SHA256 and HKDF-SHA512, AES-GCM and
 /// ChaCha20Poly1305, in the Base, PSK, Auth and AuthPSK modes; the KEM is a concept.
+/// \defgroup mldsa ML-DSA
+/// \ingroup crypto
+/// \brief ML-DSA (FIPS 204), the module-lattice signature: ML-DSA-44, ML-DSA-65 and ML-DSA-87, pure, pre-hash and
+/// external-mu, hedged and deterministic.
 
 /// \defgroup rsa RSA
 /// \ingroup crypto
@@ -121,6 +125,7 @@
 #include <snicholls/crypto/kem/kem_conformance.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
+#include <snicholls/crypto/mldsa/ml_dsa.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
 #include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>

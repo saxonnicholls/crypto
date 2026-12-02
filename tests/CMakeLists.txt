@@ -58,6 +58,7 @@ add_executable(snicholls_crypto_tests
     kem/kem_conformance_test.cpp
     kem/xwing_test.cpp
     mlkem/ml_kem_test.cpp
+    mldsa/ml_dsa_test.cpp
     hd/slip10_test.cpp
     hd/slip10_oracles_test.cpp
     hqc/hqc_test.cpp

@@ -283,6 +283,60 @@ values the RFC prints, as its appendix says to read them. RFC 8554's are two-lev
 are one-level with SHA-256/192, SHAKE256/192 and SHAKE256/256. ACVP's file has LMS (not HSS) public keys and
 signatures, two groups, both SHA-256/192. NIST SP 800-208 prints no vectors of its own, and Wycheproof has none
 for LMS or HSS (its `testvectors_v1/` at the commit above).
+## ML-DSA (`mldsa/`)
+
+FIPS 204's vectors from two sources, converted by `scripts/generate_mldsa_fixtures.py --acvp <dir> --acvp-commit <sha>
+--wycheproof <dir> --wycheproof-commit <sha>` (`--check` compares, and writes nothing).
+
+NIST ACVP, <https://github.com/usnistgov/ACVP-Server>, `gen-val/json-files/<name>/internalProjection.json` at commit
+`c719d09ba78c58c8a2083f0967c23fafb2e088bc` (2026-12-01); a work of the United States Government, in the public domain.
+
+| Fixture | Source | Source SHA-256 | Tests |
+|---|---|---|---|
+| `mldsa/acvp_keygen.txt` | `ML-DSA-keyGen-FIPS204` | `d4f2771fcb883f8cb77503b6e10416b0e2d4f7c20f5cd4998fa387a3b8ac9c8c` | 75 of 75 |
+| `mldsa/acvp_siggen.txt` | `ML-DSA-sigGen-FIPS204` | `ba88872cab864233a00a440bd8702fc6592ab28c46f556d608c82e36a6b0d3b6` | 30 of 360 |
+| `mldsa/acvp_sigver.txt` | `ML-DSA-sigVer-FIPS204` | `4854f7925098fab1a5d934ad9d18c7173588257fded326749977630d5fe9173a` | 24 of 180 |
+
+Wycheproof, <https://github.com/C2SP/wycheproof>, `testvectors_v1/` at commit
+`c0cfeee0654850a5f407628a00381e6e685227cd` (2026-11-29), Apache-2.0. Its `sign_seed` and `sign_noseed` files carry
+NIST's own known answers for the rejection loop among their tests.
+
+| Fixture | Source file | Source SHA-256 | Tests |
+|---|---|---|---|
+| `mldsa/wycheproof_44_sign_seed.txt` | `mldsa_44_sign_seed_test.json` | `cc12df1c6c7dd5591195151ed2ae98708bf5de2df24bb06dc00b031f7c60b8cd` | 86 of 86 |
+| `mldsa/wycheproof_44_sign_noseed.txt` | `mldsa_44_sign_noseed_test.json` | `82191a3caf22c00a2c0686ca7e29dbf45b91b6d1c361bdd5687fb228d423d442` | 73 of 73 |
+| `mldsa/wycheproof_44_verify.txt` | `mldsa_44_verify_test.json` | `f70759c95146ff3057ae9708438f6e8d25ba822e3af11d2e87bb20d9a9c39d0e` | 74 of 180 |
+| `mldsa/wycheproof_65_sign_seed.txt` | `mldsa_65_sign_seed_test.json` | `e26b2bb9ab8d45ed570ba6828c7e40b6fa3e1545bb8bc2c449c77531760133e0` | 105 of 105 |
+| `mldsa/wycheproof_65_sign_noseed.txt` | `mldsa_65_sign_noseed_test.json` | `a83aa58a50bad259d34e0ad626e7eacd095ee7ae80d9717c4cbe1c765edd7223` | 78 of 78 |
+| `mldsa/wycheproof_65_verify.txt` | `mldsa_65_verify_test.json` | `1ca235f61928421a173a171780beb00264ae9155dc33c52a11e1766cc7979034` | 91 of 210 |
+| `mldsa/wycheproof_87_sign_seed.txt` | `mldsa_87_sign_seed_test.json` | `6e801c2916fee64e71cd845928513726cdbfe688ef41be4544e472e4d8742c8e` | 96 of 96 |
+| `mldsa/wycheproof_87_sign_noseed.txt` | `mldsa_87_sign_noseed_test.json` | `911e90bfc5a40e1ebed21580c079bb5e7233e6bd87a35fa285af5870ecfb79ad` | 69 of 69 |
+| `mldsa/wycheproof_87_verify.txt` | `mldsa_87_verify_test.json` | `54adffe10f6dad7941ffd97f77ad4e5c85cb3a54d44cf5ce1c95cb1757b9ba14` | 113 of 241 |
+
+An ML-DSA key or signature is thousands of bytes (the twelve source files are 24 MB), so these fixtures, 1.8 MB
+together, are kept small in four ways, each stated again in the header of the fixture it applies to:
+
+1. **A value the library must reproduce is given as its SHA-256**: a generated public or private key, a signature
+   made. The test hashes what it made; equal digests are equal bytes, so nothing is lost.
+2. **A Wycheproof verification test that repeats a signing test is left out**: where its public key, message, context
+   and signature are those of a test in the same set's `sign_seed` file, that test already makes the signature, checks
+   it byte for byte and verifies it. 71, 75 and 66 tests, listed by tcId in each fixture's header.
+3. **A signature a few bytes from an earlier one is written as the difference**, `@<tcId>:<offset>=<hex>,...`
+   (Wycheproof makes its invalid signatures by altering valid ones). Nothing is lost.
+4. **A subset is taken where tests repeat one check.** ACVP sigGen: from each of its 24 groups the test with the
+   shortest message, and two from each pre-hash group, so that each parameter set has every interface (internal,
+   external mu, pure, pre-hash), deterministic and hedged, and the twelve pre-hash functions are each signed with
+   once. ACVP sigVer: from each of its 12 groups the valid test with the shortest message and one failing test, a
+   modified message, z, hint and commitment in turn. Wycheproof verify: of the tests "violate index N in the
+   positive / negative direction", every tenth of each direction (35, 44 and 62 left out, listed by tcId).
+
+Nothing is left out for failing: `scripts/generate_mldsa_fixtures.py --all --out <dir>` converts every test of every
+file (11.6 MB), and `tests/mldsa/ml_dsa_test.cpp` built with `-DSNICHOLLS_CRYPTO_MLDSA_ALL_VECTORS` and
+`SNICHOLLS_CRYPTO_FIXTURE_DIR` set to that directory runs them all.
+
+Lines are space-separated fields, hex for bytes, `-` for an empty field and `none` for an absent one (a Wycheproof
+test with no `ctx`, or with `mu` and no `msg`). The Wycheproof fixtures give each group's key once, on a `key - ...`
+line before its tests.
 
 ## Other implementations (`oracles/`)
 

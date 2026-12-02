@@ -36,6 +36,7 @@
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
+#include <snicholls/crypto/mldsa/ml_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
 #include <snicholls/crypto/p384/ecdh.hpp>
@@ -576,6 +577,54 @@ void curve25519_paths()
     check(equal, "X25519 public keys and shared secret");
 }
 
+// ML-DSA (FIPS 204): the seed, the expanded private key and rnd secret; the public key, the message, the context and
+// the signature public. What the library reveals on purpose, and nothing else may be branched on: in key generation,
+// which half-bytes RejBoundedPoly rejects; in signing, each attempt's challenge seed and whether the attempt is
+// kept, and the accepted hint; on reading an expanded key, whether it is valid; and rho, the public key's seed
+template <class P>
+void mldsa_set(const char* name)
+{
+    namespace mldsa = snicholls::crypto::mldsa;
+    auto seed = bytes32(41);
+    mark_secret(seed);
+    const auto pair = mldsa::keygen_internal<P>(seed);
+    auto pub = pair.public_key;
+    make_public(pub);
+
+    const std::array<std::uint8_t, 5> msg{1, 2, 3, 4, 5};
+    const std::array<std::uint8_t, 3> context{7, 8, 9};
+    auto rnd = bytes32(43);
+    mark_secret(rnd);
+    auto hedged = mldsa::sign(pair.private_key, msg, context, rnd).unwrap();
+    auto fixed = mldsa::sign_deterministic(pair.private_key, msg, context).unwrap();
+    auto hashed = mldsa::hash_sign(pair.private_key, mldsa::pre_hash::sha512, msg, context, rnd).unwrap();
+    auto internal = mldsa::sign_internal(pair.private_key, msg, rnd);
+    make_public(hedged);
+    make_public(fixed);
+    make_public(hashed);
+    make_public(internal);
+    check(mldsa::verify(pub, msg, context, hedged).is_ok() && mldsa::verify(pub, msg, context, fixed).is_ok() &&
+              mldsa::hash_verify(pub, mldsa::pre_hash::sha512, msg, context, hashed).is_ok() &&
+              mldsa::verify_internal(pub, msg, internal).is_ok(),
+          name);
+
+    // The expanded key read back: its checks run on secret bytes, and only the verdict is revealed
+    const auto read = mldsa::private_key<P>::from_bytes(pair.private_key.bytes().reveal());
+    check(read.is_ok(), "  expanded private key read and checked");
+    std::array<std::uint8_t, P::private_key_bytes> damaged{};
+    for (std::size_t i = 0; i < damaged.size(); ++i)
+        damaged[i] = pair.private_key.bytes().reveal()[i];
+    damaged[200] = static_cast<std::uint8_t>(damaged[200] ^ 0x5a);   // still secret: the change is to a secret byte
+    check(!mldsa::private_key<P>::from_bytes(damaged).is_ok(), "  a damaged private key refused");
+}
+
+void mldsa_paths()
+{
+    mldsa_set<snicholls::crypto::mldsa::ml_dsa_44>("ML-DSA-44 key generation and signing");
+    mldsa_set<snicholls::crypto::mldsa::ml_dsa_65>("ML-DSA-65 key generation and signing");
+    mldsa_set<snicholls::crypto::mldsa::ml_dsa_87>("ML-DSA-87 key generation and signing");
+}
+
 void bip39_paths()
 {
     using namespace snicholls::crypto::bip39;
@@ -666,6 +715,7 @@ int main(int argc, char** argv)
     rsa_paths();
     hd_paths();
     curve25519_paths();
+    mldsa_paths();
     bip39_paths();
     hqc_paths();
     std::printf("%s\n", failures == 0 ? "all paths ran" : "results wrong");
