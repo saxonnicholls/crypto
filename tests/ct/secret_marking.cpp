@@ -32,6 +32,7 @@
 #include <snicholls/crypto/hd/bip32.hpp>
 #include <snicholls/crypto/hd/slip10.hpp>
 #include <snicholls/crypto/hpke/hpke.hpp>
+#include <snicholls/crypto/hqc/hqc.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
@@ -547,6 +548,41 @@ void bip39_paths()
     check(true, "BIP-39 seed (PBKDF2-HMAC-SHA512)");
 }
 
+// HQC-KEM: the seed, everything expanded from it (x, y, sigma), the message and the randomness expanded from it
+// (r1, r2, e) are secret, and so is whether decapsulation accepts. Key generation's sampler declassifies, for each
+// candidate position, whether it was taken; nothing else is revealed. The ciphertext is public once it is sent
+template <class P>
+void hqc_paths_of(const char* what)
+{
+    using namespace snicholls::crypto;
+    auto seed = bytes32(21);
+    mark_secret(seed);
+    auto keys = hqc::generate_key_pair<P>(secret_bytes<32>(std::span<const std::uint8_t, 32>(seed)));
+    make_public(keys.ek);
+    std::array<std::uint8_t, P::k> m{};
+    for (std::size_t i = 0; i < m.size(); ++i)
+        m[i] = static_cast<std::uint8_t>(0xc3 ^ (i * 11));
+    mark_secret(m);
+    const std::array<std::uint8_t, 16> salt{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    auto sent = hqc::encapsulate(keys.ek, secret_bytes<P::k>(std::span<const std::uint8_t, P::k>(m)), salt).unwrap();
+    make_public(sent.ciphertext);
+    auto received = hqc::decapsulate(keys.dk, sent.ciphertext);
+    auto same = received == sent.shared_secret;
+    make_public(same);
+    auto changed = sent.ciphertext;
+    changed.bytes[3] ^= 0x10;
+    auto rejected = hqc::decapsulate(keys.dk, changed);   // the implicit rejection, on the same path
+    auto differs = !(rejected == sent.shared_secret);
+    make_public(differs);
+    check(same && differs, what);
+}
+
+void hqc_paths()
+{
+    hqc_paths_of<snicholls::crypto::hqc::hqc_1>("HQC-1 keys, encapsulation, decapsulation");
+    hqc_paths_of<snicholls::crypto::hqc::hqc_3>("HQC-3 keys, encapsulation, decapsulation");
+}
+
 // The negative control: a table lookup and a branch on a secret, which memcheck must report
 __attribute__((noinline)) int leaky(std::uint8_t secret)
 {
@@ -582,6 +618,7 @@ int main(int argc, char** argv)
     hd_paths();
     curve25519_paths();
     bip39_paths();
+    hqc_paths();
     std::printf("%s\n", failures == 0 ? "all paths ran" : "results wrong");
     return failures == 0 ? 0 : 2;
 }

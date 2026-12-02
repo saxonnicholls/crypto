@@ -70,6 +70,9 @@
 /// \ingroup crypto
 /// \brief What a key-encapsulation mechanism is to generic code (`kem_like`, its conformance kit), and X-Wing, the
 /// hybrid of X25519 and ML-KEM-768.
+/// \defgroup hqc HQC
+/// \ingroup crypto
+/// \brief HQC-KEM, the code-based key encapsulation mechanism (specification 5.1; experimental until its FIPS).
 
 /// \defgroup wallet Wallets
 /// \ingroup crypto
@@ -106,6 +109,7 @@
 #include <snicholls/crypto/hd/slip10.hpp>
 #include <snicholls/crypto/hpke/hpke.hpp>
 #include <snicholls/crypto/hpke/kem.hpp>
+#include <snicholls/crypto/hqc/hqc.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/lms/lms.hpp>
 #include <snicholls/crypto/kem/kem.hpp>

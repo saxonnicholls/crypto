@@ -59,6 +59,7 @@ add_executable(snicholls_crypto_tests
     mlkem/ml_kem_test.cpp
     hd/slip10_test.cpp
     hd/slip10_oracles_test.cpp
+    hqc/hqc_test.cpp
     p256/ecdh_test.cpp
     p256/ecdsa_test.cpp
     p256/ecdsa_oracles_test.cpp
