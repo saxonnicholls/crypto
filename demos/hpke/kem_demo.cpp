@@ -6,7 +6,7 @@
 //
 // HPKE's KEMs: DHKEM(X25519, HKDF-SHA256) encapsulating to a recipient and decapsulating, then DHKEM(P-256,
 // HKDF-SHA256) with the sender's key bound in (AuthEncap), keys written and read back, and a key that is not on the
-// curve refused. Every key is one of RFC 9180's published test keys (appendix A.2.1 and A.4.4), and the randomness is
+// curve refused; then X-Wing, the hybrid of X25519 and ML-KEM-768, through the same calls. Every key is one of RFC 9180's published test keys (appendix A.2.1 and A.4.4), and the randomness is
 // the vectors' ikmE: a real sender draws its own.
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/test/hex.hpp>
@@ -55,6 +55,19 @@ int main()
     auto not_a_point = p256_kem::serialize_public_key(p_sender.public_part());
     not_a_point[64] ^= 1;
     const auto refused = p256_kem::deserialize_public_key(not_a_point);
+
+    // X-Wing, the hybrid of X25519 and ML-KEM-768: the same calls, a 1,216-byte public key, a 1,120-byte enc and 64
+    // bytes of randomness. It has no auth_encap: a suite over it has the Base and PSK modes
+    using hybrid = hpke::xwing_kem;
+    const auto h_recipient = hybrid::derive_key_pair(hex<32>("1ac01f181fdf9f352797655161c58b75c656a6cc2716dcb66372da835542e1df")).unwrap();
+    const auto h_published = hybrid::serialize_public_key(hybrid::public_key_of(h_recipient));
+    std::array<std::uint8_t, hybrid::n_seed> h_seed{};
+    for (std::size_t i = 0; i < h_seed.size(); ++i)
+        h_seed[i] = seed[i % seed.size()];
+    const auto h_sent = hybrid::encap(hybrid::deserialize_public_key(h_published).unwrap(), h_seed).unwrap();
+    const auto h_received = hybrid::decap(h_sent.enc, h_recipient).unwrap();
+    const auto h_at_rest = hybrid::serialize_private_key(h_recipient);
+    const auto h_read_back = hybrid::deserialize_private_key(h_at_rest.reveal()).unwrap();
     //! [hpke_kem]
 
     const std::string enc = to_hex(sent.enc), secret = to_hex(sent.shared_secret.reveal());
@@ -66,7 +79,12 @@ int main()
     std::printf("  another sender's key gives another secret: %s\n  a key off the curve: %s\n", p_other == p_received ? "NO" : "yes",
                 refused.is_err() ? std::string(to_string(refused.unwrap_err())).c_str() : "ACCEPTED");
 
-    const bool ok = to_hex(published) == "4310ee97d88cc1f088a5576c77ab0cf5c3ac797f3d95139c6c84b5429c59662a" &&
+    std::printf("X-Wing, kem_id 0x%04x\n  public key %zu bytes, enc %zu bytes\n  shared secret %s\n", unsigned{hybrid::kem_id},
+                h_published.size(), h_sent.enc.size(), to_hex(h_sent.shared_secret.reveal()).c_str());
+
+    const bool hybrid_ok = h_received == h_sent.shared_secret && hybrid::public_key_of(h_read_back) == hybrid::public_key_of(h_recipient) &&
+                           !hpke::authenticated_kem_like<hybrid> && hybrid::derive_key_pair(std::span<const std::uint8_t>(seed).first(31)).is_err();
+    const bool ok = hybrid_ok && to_hex(published) == "4310ee97d88cc1f088a5576c77ab0cf5c3ac797f3d95139c6c84b5429c59662a" &&
                     enc == "1afa08d3dec047a643885163f1180476fa7ddb54c6a8029ea33f95796bf2ac4a" &&
                     secret == "0bbe78490412b4bbea4812666f7916932b828bba79942424abb65244930d69a7" && received == sent.shared_secret &&
                     p_enc == "04634dbc3ecb06a564d7703453b871b113f54e8343f4dcafd15759b56233291f564cc04defb5567534f2649687bb9ea92732ec4c08cadc027bb2637c3"

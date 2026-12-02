@@ -6,7 +6,6 @@
 //
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/test/hex.hpp>
-#include <snicholls/crypto/test/hpke_wide_kem.hpp>
 #include <snicholls/crypto/test/rfc9180.hpp>
 #include <gtest/gtest.h>
 
@@ -38,7 +37,7 @@ static_assert(x25519_kem::kem_id == 0x0020 && x25519_kem::n_secret == 32 && x255
 static_assert(p256_kem::kem_id == 0x0010 && p256_kem::n_secret == 32 && p256_kem::n_enc == 65 && p256_kem::n_pk == 65 &&
               p256_kem::n_sk == 32 && p256_kem::n_seed == 32);
 
-using snicholls::crypto::test::wide_kem;
+using wide_kem = hpke::xwing_kem;
 static_assert(hpke::kem_like<wide_kem> && !hpke::authenticated_kem_like<wide_kem>);
 
 // RFC 9180, appendix A.2.1 (DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20Poly1305, Base): the ephemeral key from
@@ -363,4 +362,50 @@ TEST(CryptoHpkeKemDetail, LabeledExpandIsCoresHkdfExpandWithinItsLimits)
     EXPECT_FALSE(hpke::detail::labeled_expand<sha256>(suite, prk, "sec", long_info, out));
     EXPECT_EQ(out[0], 0xee);
     EXPECT_TRUE(hpke::detail::labeled_expand<sha256>(suite, prk, "sec", info, {}));
+}
+
+// X-Wing as HPKE's KEM: DeriveKeyPair is the draft's (SHAKE256 of the keying material is the seed), the private key
+// at rest is that seed, and an encapsulation that was changed gives another secret, never an error
+TEST(CryptoHpkeKem, XWingDerivesItsKeyAsTheDraftSaysAndRejectsImplicitly)
+{
+    namespace xw = snicholls::crypto::xwing;
+    using kem = hpke::xwing_kem;
+    static_assert(kem::kem_id == 0x647a && kem::n_secret == 32 && kem::n_enc == 1120 && kem::n_pk == 1216 && kem::n_sk == 32 &&
+                  kem::n_seed == 64);
+    std::array<std::uint8_t, 40> ikm{};
+    std::array<std::uint8_t, 64> seed{};
+    for (std::size_t i = 0; i < ikm.size(); ++i)
+        ikm[i] = static_cast<std::uint8_t>(7 * i + 3);
+    for (std::size_t i = 0; i < seed.size(); ++i)
+        seed[i] = static_cast<std::uint8_t>(11 * i + 1);
+
+    const auto sk = kem::derive_key_pair(ikm).unwrap();
+    const auto direct = xw::hpke_derive_key_pair(ikm);
+    EXPECT_TRUE(kem::public_key_of(sk) == direct.ek);
+    EXPECT_TRUE(kem::serialize_private_key(sk) == secret_bytes<32>(direct.dk.reveal()));
+    EXPECT_EQ(kem::derive_key_pair(std::span<const std::uint8_t>(ikm).first(31)).unwrap_err(), errc::invalid_length);
+
+    const auto again = kem::deserialize_private_key(kem::serialize_private_key(sk).reveal()).unwrap();
+    EXPECT_TRUE(kem::public_key_of(again) == kem::public_key_of(sk));
+    EXPECT_EQ(kem::deserialize_private_key(std::span<const std::uint8_t>(ikm).first(31)).unwrap_err(), errc::invalid_length);
+
+    const auto pk = kem::public_key_of(sk);
+    const auto made = kem::encap(pk, seed).unwrap();
+    const auto plain = xw::encapsulate_derand(pk, seed);
+    EXPECT_EQ(made.enc, plain.ct);
+    EXPECT_TRUE(made.shared_secret == plain.shared_secret);
+    EXPECT_TRUE(kem::decap(made.enc, sk).unwrap() == made.shared_secret);
+    for (const std::size_t at : {std::size_t{0}, std::size_t{1087}, std::size_t{1088}, std::size_t{1119}}) {   // ML-KEM's part, X25519's part
+        auto enc = made.enc;
+        enc[at] ^= 0x01;
+        const auto other = kem::decap(enc, sk);
+        ASSERT_TRUE(other.is_ok()) << at;
+        EXPECT_FALSE(*other == made.shared_secret) << at;
+    }
+
+    auto bytes = kem::serialize_public_key(pk);
+    EXPECT_EQ(kem::deserialize_public_key(std::span<const std::uint8_t>(bytes).first(1215)).unwrap_err(), errc::invalid_length);
+    bytes[0] = 0xff;   // an ML-KEM coefficient of 4095, above q
+    bytes[1] |= 0x0f;
+    EXPECT_EQ(kem::deserialize_public_key(bytes).unwrap_err(), errc::invalid_public_key);
 }

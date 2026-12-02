@@ -6,7 +6,6 @@
 //
 #include <snicholls/crypto/hpke/hpke.hpp>
 #include <snicholls/crypto/test/hex.hpp>
-#include <snicholls/crypto/test/hpke_wide_kem.hpp>
 #include <snicholls/crypto/test/rfc9180.hpp>
 #include <gtest/gtest.h>
 
@@ -75,7 +74,7 @@ static_assert(can_seal<x_chacha::sender> && can_open<x_chacha::recipient>);
 static_assert(!can_seal<x_export::sender> && !can_open<x_export::recipient>);
 static_assert(!can_open<x_chacha::sender> && !can_seal<x_chacha::recipient>);
 
-using snicholls::crypto::test::wide_kem;
+using wide_kem = hpke::xwing_kem;
 using wide_suite = hpke::suite<wide_kem, hpke::hkdf_sha256, hpke::chacha20_poly1305>;
 
 // The Auth modes exist only for a KEM that can authenticate

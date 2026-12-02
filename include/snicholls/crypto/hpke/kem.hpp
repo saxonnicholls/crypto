@@ -125,6 +125,7 @@
 #include <snicholls/crypto/curve25519/x25519.hpp>
 #include <snicholls/crypto/detail/hashes.hpp>
 #include <snicholls/crypto/error.hpp>
+#include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
 #include <snicholls/crypto/secret.hpp>
@@ -634,6 +635,100 @@ using dhkem_x25519_hkdf_sha256 = dhkem<detail::x25519_group>;
 /// keys 32.
 /// \ingroup hpke
 using dhkem_p256_hkdf_sha256 = dhkem<detail::p256_group>;
+
+/// \brief X-Wing as HPKE's KEM (draft-connolly-cfrg-xwing-kem, section 5.6), `kem_id` 0x647a: the hybrid of X25519 and
+/// ML-KEM-768 (`kem/xwing.hpp`), so a message sealed with it stays secret unless both are broken.
+/// \ingroup hpke
+///
+/// A 1,216-byte public key, a 1,120-byte encapsulation, a 32-byte private key (X-Wing's seed) and 64 bytes of
+/// randomness for one encapsulation. X-Wing does not authenticate a sender: this type models `kem_like` and not
+/// `authenticated_kem_like`, so a suite over it has the Base and PSK modes only. Constant time in the private key,
+/// the keying material and the encapsulation's seed; public keys and encapsulations are public.
+///
+/// The identifier is the one the draft requests; it is not yet assigned by IANA, and the draft may still change.
+struct xwing_kem {
+    static constexpr std::uint16_t kem_id = xwing::hpke_kem_id;                    ///< 0x647a.
+    static constexpr std::size_t n_secret = xwing::shared_secret_size;             ///< 32.
+    static constexpr std::size_t n_enc = xwing::ciphertext_size;                   ///< 1120.
+    static constexpr std::size_t n_pk = xwing::encapsulation_key_size;             ///< 1216.
+    static constexpr std::size_t n_sk = xwing::decapsulation_key_size;             ///< 32.
+    static constexpr std::size_t n_seed = xwing::encapsulation_seed_size;          ///< 64.
+    using public_key = xwing::encapsulation_key;                                   ///< X-Wing's encapsulation key.
+    using private_key = xwing::expanded_decapsulation_key;                         ///< The seed, expanded once; wiped.
+    using encapsulation_type = encapsulation<n_secret, n_enc>;                     ///< What `encap` returns.
+
+    /// \brief DeriveKeyPair: the key of SHAKE256(ikm, 32 bytes). Constant time.
+    /// \param ikm The input keying material, at least 32 bytes: secret.
+    /// \return The private key, or `errc::invalid_length`.
+    [[nodiscard]] static constexpr result<private_key, errc> derive_key_pair(std::span<const std::uint8_t> ikm) noexcept
+    {
+        if (ikm.size() < n_sk)
+            return err(errc::invalid_length);
+        const auto pair = xwing::hpke_derive_key_pair(ikm);
+        return ok(private_key::expand(pair.dk));
+    }
+
+    /// \brief The public key of a private key.
+    /// \param sk The private key.
+    /// \return Its public key.
+    [[nodiscard]] static constexpr public_key public_key_of(const private_key& sk) noexcept { return sk.public_key(); }
+
+    /// \brief SerializePublicKey: the 1,216 bytes.
+    /// \param pk The public key.
+    /// \return Its bytes.
+    [[nodiscard]] static constexpr std::array<std::uint8_t, n_pk> serialize_public_key(const public_key& pk) noexcept { return pk.bytes(); }
+
+    /// \brief DeserializePublicKey, with ML-KEM's modulus check. Variable time; public data only.
+    /// \param bytes 1,216 bytes.
+    /// \return The key, `errc::invalid_length` or `errc::invalid_public_key`.
+    [[nodiscard]] static constexpr result<public_key, errc> deserialize_public_key(std::span<const std::uint8_t> bytes) noexcept
+    {
+        return public_key::from_bytes(bytes);
+    }
+
+    /// \brief SerializePrivateKey: the 32-byte seed.
+    /// \param sk The private key.
+    /// \return The seed: secret.
+    [[nodiscard]] static constexpr secret_bytes<n_sk> serialize_private_key(const private_key& sk) noexcept
+    {
+        return secret_bytes<n_sk>(sk.seed().reveal());
+    }
+
+    /// \brief DeserializePrivateKey: the key of a 32-byte seed. Constant time.
+    /// \param bytes 32 bytes: secret.
+    /// \return The private key, or `errc::invalid_length`.
+    [[nodiscard]] static constexpr result<private_key, errc> deserialize_private_key(std::span<const std::uint8_t> bytes) noexcept
+    {
+        const auto seed = xwing::decapsulation_key::from_bytes(bytes);
+        if (!seed)
+            return err(seed.unwrap_err());
+        return ok(private_key::expand(*seed));
+    }
+
+    /// \brief Encap, from 64 bytes of randomness. Constant time in the seed.
+    /// \param pk_r The recipient's public key.
+    /// \param seed 64 uniformly random bytes, used once: secret.
+    /// \return The shared secret and the encapsulation.
+    [[nodiscard]] static constexpr result<encapsulation_type, errc> encap(const public_key& pk_r,
+                                                                         std::span<const std::uint8_t, n_seed> seed) noexcept
+    {
+        auto made = xwing::encapsulate_derand(pk_r, seed);
+        return ok(encapsulation_type{std::move(made.shared_secret), made.ct});
+    }
+
+    /// \brief Decap. Constant time in the private key; a wrong encapsulation gives an unrelated secret, not an error.
+    /// \param enc The encapsulation.
+    /// \param sk_r The recipient's private key.
+    /// \return The shared secret.
+    [[nodiscard]] static constexpr result<secret_bytes<n_secret>, errc> decap(std::span<const std::uint8_t, n_enc> enc,
+                                                                             const private_key& sk_r) noexcept
+    {
+        xwing::ciphertext c{};
+        for (std::size_t i = 0; i < n_enc; ++i)
+            c[i] = enc[i];
+        return ok(xwing::decapsulate(sk_r, c));
+    }
+};
 
 } // namespace snicholls::crypto::hpke
 

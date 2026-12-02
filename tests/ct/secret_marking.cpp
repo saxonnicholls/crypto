@@ -443,12 +443,61 @@ void hpke_suite_paths(const char* what)
     check(ok && again == pk_s, what);
 }
 
+// HPKE over X-Wing: the Base and PSK modes (X-Wing does not authenticate a sender), keying material, the
+// encapsulation's seed, the PSK and the message secret
+void hpke_xwing_paths(const char* what)
+{
+    using namespace snicholls::crypto;
+    using kem = hpke::xwing_kem;
+    using suite = hpke::suite<kem, hpke::hkdf_sha256, hpke::chacha20_poly1305>;
+    auto ikm_r = bytes32(47), psk = bytes32(53);
+    std::array<std::uint8_t, 64> seed{};
+    std::array<std::uint8_t, 50> message{};
+    for (std::size_t i = 0; i < seed.size(); ++i)
+        seed[i] = static_cast<std::uint8_t>(i * 29 + 5);
+    for (std::size_t i = 0; i < message.size(); ++i)
+        message[i] = static_cast<std::uint8_t>(i * 19);
+    mark_secret(ikm_r);
+    mark_secret(psk);
+    mark_secret(seed);
+    mark_secret(message);
+    const std::array<std::uint8_t, 4> info{'i', 'n', 'f', 'o'}, psk_id{'n', 'a', 'm', 'e'}, aad{1, 2, 3, 4};
+    const auto sk_r = kem::derive_key_pair(ikm_r).unwrap();
+    auto pk_bytes = kem::serialize_public_key(kem::public_key_of(sk_r));
+    make_public(pk_bytes);
+    const auto pk_r = kem::deserialize_public_key(pk_bytes).unwrap();
+    bool ok = true;
+    for (int mode = 0; mode < 2; ++mode) {
+        auto sent = mode == 0 ? suite::setup_base_s(pk_r, info, seed) : suite::setup_psk_s(pk_r, info, psk, psk_id, seed);
+        auto enc = sent.unwrap().enc;
+        make_public(enc);
+        auto received = mode == 0 ? suite::setup_base_r(enc, sk_r, info) : suite::setup_psk_r(enc, sk_r, info, psk, psk_id);
+        std::array<std::uint8_t, 50 + 16> ciphertext{};
+        std::array<std::uint8_t, 50> opened{};
+        const bool sealed = sent->context.seal(aad, message, ciphertext).is_ok();
+        make_public(ciphertext);
+        const bool was_opened = received->open(aad, ciphertext, opened).is_ok();
+        make_public(opened);
+        auto copy = message;
+        make_public(copy);
+        auto a = sent->context.template export_secret<48>(aad).unwrap(), b = received->template export_secret<48>(aad).unwrap();
+        auto equal = a == b;
+        make_public(equal);
+        ok = ok && sealed && was_opened && opened == copy && equal;
+    }
+    auto at_rest = kem::serialize_private_key(sk_r);
+    auto again = kem::serialize_public_key(kem::public_key_of(kem::deserialize_private_key(at_rest.reveal()).unwrap()));
+    make_public(again);
+    check(ok && again == pk_bytes, what);
+}
+
 void hpke_paths()
 {
     namespace hpke = snicholls::crypto::hpke;
     hpke_suite_paths<hpke::dhkem_x25519_hkdf_sha256, hpke::hkdf_sha256, hpke::chacha20_poly1305>("HPKE, X25519, SHA-256, ChaCha20Poly1305: 4 modes");
     hpke_suite_paths<hpke::dhkem_p256_hkdf_sha256, hpke::hkdf_sha512, hpke::aes256_gcm>("HPKE, P-256, SHA-512, AES-256-GCM: 4 modes");
     hpke_suite_paths<hpke::dhkem_x25519_hkdf_sha256, hpke::hkdf_sha512, hpke::aes128_gcm>("HPKE, X25519, SHA-512, AES-128-GCM: 4 modes");
+    hpke_xwing_paths("HPKE, X-Wing, SHA-256, ChaCha20Poly1305: Base and PSK");
 }
 
 // RSA signing: p, q, dP, dQ and qInv secret (Wycheproof's published 2048-bit test key); n, e and the message public.
