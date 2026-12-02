@@ -55,6 +55,10 @@
 /// \ingroup crypto
 /// \brief Shamir's secret sharing over GF(2^8): a secret split so that any k of n shares rebuild it.
 
+/// \defgroup slhdsa SLH-DSA
+/// \ingroup crypto
+/// \brief SLH-DSA (FIPS 205), the stateless hash-based signature: all twelve parameter sets, signing and verifying.
+
 /// \defgroup wallet Wallets
 /// \ingroup crypto
 /// \brief BIP-39 mnemonics, BIP-32 and SLIP-10 derivation, and derivation paths.
@@ -92,6 +96,7 @@
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
+#include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
 #include <snicholls/crypto/p384/ecdh.hpp>

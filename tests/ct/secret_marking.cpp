@@ -42,6 +42,7 @@
 #include <snicholls/crypto/secp256k1/schnorr.hpp>
 #include <snicholls/crypto/secp256k1/taproot.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
+#include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 
 #include <array>
 #include <cstdint>
@@ -246,6 +247,45 @@ void sharing_paths()
     make_public(b);
     make_public(s);
     check(a == s && b == s, "Shamir split and combine");
+}
+
+// SLH-DSA: SK.seed and SK.prf are secret, and so is every hash input derived from them. What the signature
+// publishes (the randomizer, the FORS public key, each tree's root, the signature itself) is declassified by the
+// library where it becomes public; the digest's indices and the chain lengths taken from those are public
+template <class P>
+void slhdsa_path(const char* what)
+{
+    using namespace snicholls::crypto;
+    std::array<std::uint8_t, P::n> sk_seed{}, sk_prf{}, pk_seed{}, addrnd{};
+    for (std::size_t i = 0; i < P::n; ++i) {
+        sk_seed[i] = static_cast<std::uint8_t>(0x11 + 3 * i);
+        sk_prf[i] = static_cast<std::uint8_t>(0x71 + 5 * i);
+        pk_seed[i] = static_cast<std::uint8_t>(0xc3 + 7 * i);
+        addrnd[i] = static_cast<std::uint8_t>(0x2b + 11 * i);
+    }
+    mark_secret(sk_seed);
+    mark_secret(sk_prf);
+    const auto sk = slhdsa::keygen_internal<P>(sk_seed, sk_prf, pk_seed);
+    const auto pk = sk.public_key();   // PK.seed, and PK.root as key generation published it
+    const std::array<std::uint8_t, 5> msg{1, 2, 3, 4, 5};
+    const std::array<std::uint8_t, 3> ctx{7, 8, 9};
+    static slhdsa::signature<P> sig;
+    bool ok = slhdsa::sign_deterministic<P>(sk, msg, ctx, sig).is_ok() && slhdsa::verify<P>(pk, msg, sig, ctx).is_ok();
+    ok = ok && slhdsa::sign<P>(sk, msg, ctx, addrnd, sig).is_ok() && slhdsa::verify<P>(pk, msg, sig, ctx).is_ok();
+    std::array<std::uint8_t, 32> digest{};
+    digest[0] = 9;
+    ok = ok && slhdsa::sign_hash_deterministic<P>(sk, slhdsa::prehash::sha2_256, digest, ctx, sig).is_ok() &&
+         slhdsa::verify_hash<P>(pk, slhdsa::prehash::sha2_256, digest, sig, ctx).is_ok();
+    ok = ok && slhdsa::sign_internal<P>(msg, sk, sig).is_ok() && slhdsa::verify_internal<P>(msg, sig, pk).is_ok();
+    check(ok, what);
+}
+
+void slhdsa_paths()
+{
+    using namespace snicholls::crypto;
+    slhdsa_path<slhdsa::sha2_128f>("SLH-DSA-SHA2-128f key generation and signing");
+    slhdsa_path<slhdsa::sha2_192f>("SLH-DSA-SHA2-192f key generation and signing");
+    slhdsa_path<slhdsa::shake_128f>("SLH-DSA-SHAKE-128f key generation and signing");
 }
 
 void jose_paths()
@@ -468,6 +508,7 @@ int main(int argc, char** argv)
     jose_paths();
     hpke_paths();
     sharing_paths();
+    slhdsa_paths();
     rsa_paths();
     hd_paths();
     curve25519_paths();

@@ -32,6 +32,7 @@ snicholls_crypto_add_benchmark(jose_ecdh_es_benchmark jose/ecdh_es_benchmark.cpp
 snicholls_crypto_add_benchmark(hpke_benchmark hpke/hpke_benchmark.cpp)
 snicholls_crypto_add_benchmark(hpke_kem_benchmark hpke/kem_benchmark.cpp)
 snicholls_crypto_add_benchmark(sharing_shamir_benchmark sharing/shamir_benchmark.cpp)
+snicholls_crypto_add_benchmark(slhdsa_slh_dsa_benchmark slhdsa/slh_dsa_benchmark.cpp)
 snicholls_crypto_add_benchmark(rsa_benchmark rsa/rsa_benchmark.cpp)
 snicholls_crypto_add_benchmark(rsa_sign_benchmark rsa/sign_benchmark.cpp)
 snicholls_crypto_add_benchmark(bip32_benchmark hd/bip32_benchmark.cpp)
