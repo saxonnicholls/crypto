@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.6.1</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.6.2</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -127,6 +127,8 @@ Files</h2></td></tr>
 <tr class="memdesc:bech32_8hpp"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bech32 (BIP-173), bech32m (BIP-350), 8-to-5-bit regrouping, and segwit addresses. <br /></td></tr>
 <tr class="memitem:snicholls_2Fcrypto_2Faddress_2Fbitcoin_2Ehpp" id="r_snicholls_2Fcrypto_2Faddress_2Fbitcoin_2Ehpp"><td class="memItemLeft">file &#160;</td><td class="memItemRight"><a class="el" href="bitcoin_8hpp.html">snicholls/crypto/address/bitcoin.hpp</a></td></tr>
 <tr class="memdesc:bitcoin_8hpp"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bitcoin's single-key addresses (P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys. <br /></td></tr>
+<tr class="memitem:snicholls_2Fcrypto_2Faddress_2Fderived_2Ehpp" id="r_snicholls_2Fcrypto_2Faddress_2Fderived_2Ehpp"><td class="memItemLeft">file &#160;</td><td class="memItemRight"><a class="el" href="derived_8hpp.html">snicholls/crypto/address/derived.hpp</a></td></tr>
+<tr class="memdesc:derived_8hpp"><td class="mdescLeft">&#160;</td><td class="mdescRight">The address of an extended public key's child: one account's receiving addresses, without its private key. <br /></td></tr>
 <tr class="memitem:snicholls_2Fcrypto_2Faddress_2Fethereum_2Ehpp" id="r_snicholls_2Fcrypto_2Faddress_2Fethereum_2Ehpp"><td class="memItemLeft">file &#160;</td><td class="memItemRight"><a class="el" href="ethereum_8hpp.html">snicholls/crypto/address/ethereum.hpp</a></td></tr>
 <tr class="memdesc:ethereum_8hpp"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ethereum addresses: the account of a public key, and the EIP-55 mixed-case checksum text. <br /></td></tr>
 <tr class="memitem:snicholls_2Fcrypto_2Faddress_2Fsolana_2Ehpp" id="r_snicholls_2Fcrypto_2Faddress_2Fsolana_2Ehpp"><td class="memItemLeft">file &#160;</td><td class="memItemRight"><a class="el" href="solana_8hpp.html">snicholls/crypto/address/solana.hpp</a></td></tr>
@@ -200,6 +202,18 @@ Functions</h2></td></tr>
 <tr class="memdesc:gaac87c6b4ba87627ab2e76d0059b03521"><td class="mdescLeft">&#160;</td><td class="mdescRight">A private key in Wallet Import Format. Key material; not constant time (see the file's contracts).  <br /></td></tr>
 <tr class="memitem:ga5e1ff44565e3baf629a63c6129a1da3b" id="r_ga5e1ff44565e3baf629a63c6129a1da3b"><td class="memItemLeft">constexpr result&lt; <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1wif__key.html">wif_key</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ga5e1ff44565e3baf629a63c6129a1da3b">snicholls::crypto::address::wif_decode</a> (std::string_view text, const <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html">bitcoin_network</a> &amp;network=<a class="el" href="#ga773368a394b6ba0b44da0edeec1182e7">bitcoin_mainnet</a>) noexcept</td></tr>
 <tr class="memdesc:ga5e1ff44565e3baf629a63c6129a1da3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">The private key a WIF text holds. Key material; not constant time (see the file's contracts).  <br /></td></tr>
+<tr class="memitem:gabbd32d62d93d5a56c847c8f20ef30b37" id="r_gabbd32d62d93d5a56c847c8f20ef30b37"><td class="memItemLeft">constexpr result&lt; <a class="el" href="#ga0c6fe2999d7b2266b05ab63a1c9daa29">ethereum_account</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#gabbd32d62d93d5a56c847c8f20ef30b37">snicholls::crypto::address::ethereum_account_at</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;parent, std::uint32_t index) noexcept</td></tr>
+<tr class="memdesc:gabbd32d62d93d5a56c847c8f20ef30b37"><td class="mdescLeft">&#160;</td><td class="mdescRight">The Ethereum account of child <span class="tt">index</span> of an extended public key. Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:ga886c2c7c662079acdc4d6cadcf1f9e55" id="r_ga886c2c7c662079acdc4d6cadcf1f9e55"><td class="memItemLeft">constexpr result&lt; <a class="el" href="#ga0c6fe2999d7b2266b05ab63a1c9daa29">ethereum_account</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ga886c2c7c662079acdc4d6cadcf1f9e55">snicholls::crypto::address::ethereum_account_at</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;parent, const <a class="el" href="classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html">hd::derivation_path</a> &amp;path) noexcept</td></tr>
+<tr class="memdesc:ga886c2c7c662079acdc4d6cadcf1f9e55"><td class="mdescLeft">&#160;</td><td class="mdescRight">The Ethereum account at a path of non-hardened indices below an extended public key. Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:gadae66704dea653c76ae7c8336d330adb" id="r_gadae66704dea653c76ae7c8336d330adb"><td class="memItemLeft">constexpr result&lt; <a class="el" href="#ga3d32b94f5f44fd765ee2d3d13221d239">ethereum_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#gadae66704dea653c76ae7c8336d330adb">snicholls::crypto::address::ethereum_address_at</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;parent, std::uint32_t index) noexcept</td></tr>
+<tr class="memdesc:gadae66704dea653c76ae7c8336d330adb"><td class="mdescLeft">&#160;</td><td class="mdescRight">The EIP-55 address of child <span class="tt">index</span> of an extended public key. Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:ga773a24d169ea78c2285e18c2a95e80e3" id="r_ga773a24d169ea78c2285e18c2a95e80e3"><td class="memItemLeft">constexpr result&lt; <a class="el" href="#ga3d32b94f5f44fd765ee2d3d13221d239">ethereum_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ga773a24d169ea78c2285e18c2a95e80e3">snicholls::crypto::address::ethereum_address_at</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;parent, const <a class="el" href="classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html">hd::derivation_path</a> &amp;path) noexcept</td></tr>
+<tr class="memdesc:ga773a24d169ea78c2285e18c2a95e80e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The EIP-55 address at a path of non-hardened indices below an extended public key. Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:gaf468f3b09047af4aa5098c47cc8fa46d" id="r_gaf468f3b09047af4aa5098c47cc8fa46d"><td class="memItemLeft">constexpr result&lt; <a class="el" href="#gae50c747446df72fb081d01da5153abb3">tron_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#gaf468f3b09047af4aa5098c47cc8fa46d">snicholls::crypto::address::tron_address_at</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;parent, std::uint32_t index) noexcept</td></tr>
+<tr class="memdesc:gaf468f3b09047af4aa5098c47cc8fa46d"><td class="mdescLeft">&#160;</td><td class="mdescRight">The TRON address of child <span class="tt">index</span> of an extended public key. Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:ga891f557b918bf1ae78a6c31d85a71485" id="r_ga891f557b918bf1ae78a6c31d85a71485"><td class="memItemLeft">constexpr result&lt; <a class="el" href="#gae50c747446df72fb081d01da5153abb3">tron_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ga891f557b918bf1ae78a6c31d85a71485">snicholls::crypto::address::tron_address_at</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;parent, const <a class="el" href="classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html">hd::derivation_path</a> &amp;path) noexcept</td></tr>
+<tr class="memdesc:ga891f557b918bf1ae78a6c31d85a71485"><td class="mdescLeft">&#160;</td><td class="mdescRight">The TRON address at a path of non-hardened indices below an extended public key. Variable time; public data only.  <br /></td></tr>
 <tr class="memitem:ga2507ed8df39e88673808d492a34b8690" id="r_ga2507ed8df39e88673808d492a34b8690"><td class="memItemLeft">constexpr <a class="el" href="#ga0c6fe2999d7b2266b05ab63a1c9daa29">ethereum_account</a>&#160;</td><td class="memItemRight"><a class="el" href="#ga2507ed8df39e88673808d492a34b8690">snicholls::crypto::address::ethereum_account_of</a> (const <a class="el" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html">secp256k1::public_key</a> &amp;key) noexcept</td></tr>
 <tr class="memdesc:ga2507ed8df39e88673808d492a34b8690"><td class="mdescLeft">&#160;</td><td class="mdescRight">The account of a public key: the last 20 bytes of Keccak-256(x || y). Variable time; public data only.  <br /></td></tr>
 <tr class="memitem:ga028fa1623d49dd5d4757bcdf2c514fb8" id="r_ga028fa1623d49dd5d4757bcdf2c514fb8"><td class="memItemLeft">constexpr <a class="el" href="#ga3d32b94f5f44fd765ee2d3d13221d239">ethereum_address_text</a>&#160;</td><td class="memItemRight"><a class="el" href="#ga028fa1623d49dd5d4757bcdf2c514fb8">snicholls::crypto::address::eip55_encode</a> (const <a class="el" href="#ga0c6fe2999d7b2266b05ab63a1c9daa29">ethereum_account</a> &amp;account) noexcept</td></tr>
@@ -694,6 +708,88 @@ template&lt;std::size_t MaxLength = bech32_max_length&gt; </div>
 
 </div>
 </div>
+<a id="ga886c2c7c662079acdc4d6cadcf1f9e55" name="ga886c2c7c662079acdc4d6cadcf1f9e55"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga886c2c7c662079acdc4d6cadcf1f9e55">&#9670;&#160;</a></span>ethereum_account_at() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">result&lt; <a class="el" href="#ga0c6fe2999d7b2266b05ab63a1c9daa29">ethereum_account</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; snicholls::crypto::address::ethereum_account_at </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html">hd::derivation_path</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel constexpr">constexpr</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The Ethereum account at a path of non-hardened indices below an extended public key. Variable time; public data only. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>The extended public key; the path's leading "m" is this key. </td></tr>
+    <tr><td class="paramname">path</td><td>The indices, each below 2^31. The empty path "m" names the parent's own key. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The 20 bytes, or <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81" title="A non-hardened index where only hardened derivation is defined (SLIP-10 Ed25519, or from a public key...">errc::hardened_required</a></span> / <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6a589234f8c648b4160b6ce82de7d726" title="A BIP-32 child is invalid (I_L at or above n, or a zero key): use the next index.">errc::invalid_derivation</a></span>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="derived_8hpp_source.html#l00112">112</a> of file <a class="el" href="derived_8hpp_source.html">derived.hpp</a>.</p>
+
+</div>
+</div>
+<a id="gabbd32d62d93d5a56c847c8f20ef30b37" name="gabbd32d62d93d5a56c847c8f20ef30b37"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gabbd32d62d93d5a56c847c8f20ef30b37">&#9670;&#160;</a></span>ethereum_account_at() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">result&lt; <a class="el" href="#ga0c6fe2999d7b2266b05ab63a1c9daa29">ethereum_account</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; snicholls::crypto::address::ethereum_account_at </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::uint32_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel constexpr">constexpr</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The Ethereum account of child <span class="tt">index</span> of an extended public key. Variable time; public data only. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>The extended public key the addresses hang from (for a wallet's account, <span class="tt">m/44'/60'/0'/0</span>). </td></tr>
+    <tr><td class="paramname">index</td><td>The child, below 2^31. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The 20 bytes, or <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81" title="A non-hardened index where only hardened derivation is defined (SLIP-10 Ed25519, or from a public key...">errc::hardened_required</a></span> / <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6a589234f8c648b4160b6ce82de7d726" title="A BIP-32 child is invalid (I_L at or above n, or a zero key): use the next index.">errc::invalid_derivation</a></span>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="derived_8hpp_source.html#l00097">97</a> of file <a class="el" href="derived_8hpp_source.html">derived.hpp</a>.</p>
+
+</div>
+</div>
 <a id="ga2507ed8df39e88673808d492a34b8690" name="ga2507ed8df39e88673808d492a34b8690"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga2507ed8df39e88673808d492a34b8690">&#9670;&#160;</a></span>ethereum_account_of()</h2>
 
@@ -727,6 +823,88 @@ template&lt;std::size_t MaxLength = bech32_max_length&gt; </div>
 <dl class="section return"><dt>Returns</dt><dd>The account. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="ethereum_8hpp_source.html#l00121">121</a> of file <a class="el" href="ethereum_8hpp_source.html">ethereum.hpp</a>.</p>
+
+</div>
+</div>
+<a id="ga773a24d169ea78c2285e18c2a95e80e3" name="ga773a24d169ea78c2285e18c2a95e80e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga773a24d169ea78c2285e18c2a95e80e3">&#9670;&#160;</a></span>ethereum_address_at() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">result&lt; <a class="el" href="#ga3d32b94f5f44fd765ee2d3d13221d239">ethereum_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; snicholls::crypto::address::ethereum_address_at </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html">hd::derivation_path</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel constexpr">constexpr</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The EIP-55 address at a path of non-hardened indices below an extended public key. Variable time; public data only. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>The extended public key; the path's leading "m" is this key. </td></tr>
+    <tr><td class="paramname">path</td><td>The indices, each below 2^31. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The text, or <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81" title="A non-hardened index where only hardened derivation is defined (SLIP-10 Ed25519, or from a public key...">errc::hardened_required</a></span> / <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6a589234f8c648b4160b6ce82de7d726" title="A BIP-32 child is invalid (I_L at or above n, or a zero key): use the next index.">errc::invalid_derivation</a></span>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="derived_8hpp_source.html#l00141">141</a> of file <a class="el" href="derived_8hpp_source.html">derived.hpp</a>.</p>
+
+</div>
+</div>
+<a id="gadae66704dea653c76ae7c8336d330adb" name="gadae66704dea653c76ae7c8336d330adb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gadae66704dea653c76ae7c8336d330adb">&#9670;&#160;</a></span>ethereum_address_at() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">result&lt; <a class="el" href="#ga3d32b94f5f44fd765ee2d3d13221d239">ethereum_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; snicholls::crypto::address::ethereum_address_at </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::uint32_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel constexpr">constexpr</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The EIP-55 address of child <span class="tt">index</span> of an extended public key. Variable time; public data only. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>The extended public key the addresses hang from. </td></tr>
+    <tr><td class="paramname">index</td><td>The child, below 2^31. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The text, or <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81" title="A non-hardened index where only hardened derivation is defined (SLIP-10 Ed25519, or from a public key...">errc::hardened_required</a></span> / <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6a589234f8c648b4160b6ce82de7d726" title="A BIP-32 child is invalid (I_L at or above n, or a zero key): use the next index.">errc::invalid_derivation</a></span>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="derived_8hpp_source.html#l00126">126</a> of file <a class="el" href="derived_8hpp_source.html">derived.hpp</a>.</p>
 
 </div>
 </div>
@@ -1143,6 +1321,88 @@ template&lt;std::size_t MaxLength = bech32_max_length&gt; </div>
 <dl class="section return"><dt>Returns</dt><dd>The text: wipe it when done. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="solana_8hpp_source.html#l00187">187</a> of file <a class="el" href="solana_8hpp_source.html">solana.hpp</a>.</p>
+
+</div>
+</div>
+<a id="ga891f557b918bf1ae78a6c31d85a71485" name="ga891f557b918bf1ae78a6c31d85a71485"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga891f557b918bf1ae78a6c31d85a71485">&#9670;&#160;</a></span>tron_address_at() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">result&lt; <a class="el" href="#gae50c747446df72fb081d01da5153abb3">tron_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; snicholls::crypto::address::tron_address_at </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classsnicholls_1_1crypto_1_1hd_1_1derivation__path.html">hd::derivation_path</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel constexpr">constexpr</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The TRON address at a path of non-hardened indices below an extended public key. Variable time; public data only. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>The extended public key; the path's leading "m" is this key. </td></tr>
+    <tr><td class="paramname">path</td><td>The indices, each below 2^31. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The text, or <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81" title="A non-hardened index where only hardened derivation is defined (SLIP-10 Ed25519, or from a public key...">errc::hardened_required</a></span> / <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6a589234f8c648b4160b6ce82de7d726" title="A BIP-32 child is invalid (I_L at or above n, or a zero key): use the next index.">errc::invalid_derivation</a></span>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="derived_8hpp_source.html#l00170">170</a> of file <a class="el" href="derived_8hpp_source.html">derived.hpp</a>.</p>
+
+</div>
+</div>
+<a id="gaf468f3b09047af4aa5098c47cc8fa46d" name="gaf468f3b09047af4aa5098c47cc8fa46d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaf468f3b09047af4aa5098c47cc8fa46d">&#9670;&#160;</a></span>tron_address_at() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">result&lt; <a class="el" href="#gae50c747446df72fb081d01da5153abb3">tron_address_text</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; snicholls::crypto::address::tron_address_at </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html">hd::extended_public_key</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::uint32_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel constexpr">constexpr</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The TRON address of child <span class="tt">index</span> of an extended public key. Variable time; public data only. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>The extended public key the addresses hang from (for a wallet's account, <span class="tt">m/44'/195'/0'/0</span>). </td></tr>
+    <tr><td class="paramname">index</td><td>The child, below 2^31. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The text, or <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad5fb734c5e4070ae2ea74cdc93186b81" title="A non-hardened index where only hardened derivation is defined (SLIP-10 Ed25519, or from a public key...">errc::hardened_required</a></span> / <span class="tt"><a class="el" href="group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6a589234f8c648b4160b6ce82de7d726" title="A BIP-32 child is invalid (I_L at or above n, or a zero key): use the next index.">errc::invalid_derivation</a></span>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="derived_8hpp_source.html#l00155">155</a> of file <a class="el" href="derived_8hpp_source.html">derived.hpp</a>.</p>
 
 </div>
 </div>

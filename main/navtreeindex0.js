@@ -211,6 +211,7 @@ var NAVTREEINDEX0 =
 "crypto_8hpp.html":[6,0,10],
 "curve25519_2field_8hpp.html":[6,0,2,2],
 "curve25519_2scalar_8hpp.html":[6,0,2,3],
+"derived_8hpp.html":[6,0,1,4],
 "dir_165c71cbd22d017e21c6c20f54dbf2a8.html":[9,0,0,0,5],
 "dir_1facf822c7edc90f992ba903607428dc.html":[9,0,0,0,6],
 "dir_299b3e0f9f8081e1e23c2890afe504dc.html":[9,0,0],
@@ -227,7 +228,7 @@ var NAVTREEINDEX0 =
 "ed25519_8hpp.html":[6,0,2,0],
 "edwards_8hpp.html":[6,0,2,1],
 "error_8hpp.html":[6,0,11],
-"ethereum_8hpp.html":[6,0,1,4],
+"ethereum_8hpp.html":[6,0,1,5],
 "files.html":[9,0],
 "functions.html":[8,2,0],
 "functions.html":[8,2,0,0],
@@ -248,6 +249,5 @@ var NAVTREEINDEX0 =
 "functions_func_k.html":[8,2,1,8],
 "functions_func_l.html":[8,2,1,9],
 "functions_func_m.html":[8,2,1,10],
-"functions_func_n.html":[8,2,1,11],
-"functions_func_o.html":[8,2,1,12]
+"functions_func_n.html":[8,2,1,11]
 };

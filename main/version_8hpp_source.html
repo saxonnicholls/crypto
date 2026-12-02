@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.6.1</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.6.2</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -126,8 +126,8 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('version_8hpp_s
 <div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment">// stops the compile instead. The macros are defined inside the guard, so the version is written out here again: a</span></div>
 <div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment">// bump changes both, and scripts/check_version.py compares them.</span></div>
 <div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="preprocessor">#if defined(SNICHOLLS_CRYPTO_VERSION_MAJOR) &amp;&amp; \</span></div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="preprocessor">    (SNICHOLLS_CRYPTO_VERSION_MAJOR != 0 || SNICHOLLS_CRYPTO_VERSION_MINOR != 6 || SNICHOLLS_CRYPTO_VERSION_PATCH != 1)</span></div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="preprocessor">#error &quot;snicholls-crypto: two versions in one translation unit: 0.6.1 here, and another already included&quot;</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="preprocessor">    (SNICHOLLS_CRYPTO_VERSION_MAJOR != 0 || SNICHOLLS_CRYPTO_VERSION_MINOR != 6 || SNICHOLLS_CRYPTO_VERSION_PATCH != 2)</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="preprocessor">#error &quot;snicholls-crypto: two versions in one translation unit: 0.6.2 here, and another already included&quot;</span></div>
 <div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="preprocessor">#endif</span></div>
 <div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span> </div>
 <div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="preprocessor">#ifndef snicholls_crypto_version_hpp</span></div>
@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('version_8hpp_s
 <div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span></div>
 <div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="group__crypto.html#ga54161ed5eeea29786c330f33f17859a2">   59</a></span><span class="preprocessor">#define SNICHOLLS_CRYPTO_VERSION_MAJOR 0</span></div>
 <div class="line"><a id="l00061" name="l00061"></a><span class="lineno"><a class="line" href="group__crypto.html#ga9f127f473a417f0e4670b9c9e8b874cd">   61</a></span><span class="preprocessor">#define SNICHOLLS_CRYPTO_VERSION_MINOR 6</span></div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno"><a class="line" href="group__crypto.html#ga46adf5d826fcc6e97324b882df225091">   63</a></span><span class="preprocessor">#define SNICHOLLS_CRYPTO_VERSION_PATCH 1</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno"><a class="line" href="group__crypto.html#ga46adf5d826fcc6e97324b882df225091">   63</a></span><span class="preprocessor">#define SNICHOLLS_CRYPTO_VERSION_PATCH 2</span></div>
 <div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span></div>
 <div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="group__crypto.html#ga7c936243716bd77a7f1e3f6a5a52210d">   72</a></span><span class="preprocessor">#define SNICHOLLS_CRYPTO_VERSION_CHECK(major, minor, patch) ((major) * 10000 + (minor) * 100 + (patch))</span></div>
 <div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span></div>

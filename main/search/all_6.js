@@ -24,11 +24,13 @@ var searchData=
   ['ethereum_21',['ethereum',['../structsnicholls_1_1crypto_1_1secp256k1_1_1recoverable__signature.html#a8911e7379c7ecbd27b0a4e805b15a0fb',1,'snicholls::crypto::secp256k1::recoverable_signature::ethereum()'],['../namespacesnicholls_1_1crypto_1_1hd_1_1coin__type.html#a18da3adf1c131ac1561ebd1a3f0c4ef4',1,'snicholls::crypto::hd::coin_type::ethereum']]],
   ['ethereum_2ehpp_22',['ethereum.hpp',['../ethereum_8hpp.html',1,'']]],
   ['ethereum_5faccount_23',['ethereum_account',['../group__address.html#ga0c6fe2999d7b2266b05ab63a1c9daa29',1,'snicholls::crypto::address']]],
-  ['ethereum_5faccount_5fof_24',['ethereum_account_of',['../group__address.html#ga2507ed8df39e88673808d492a34b8690',1,'snicholls::crypto::address']]],
-  ['ethereum_5faddress_5fof_25',['ethereum_address_of',['../group__address.html#gac42739c86e010c5ecfdb3828b8291451',1,'snicholls::crypto::address']]],
-  ['ethereum_5faddress_5ftext_26',['ethereum_address_text',['../group__address.html#ga3d32b94f5f44fd765ee2d3d13221d239',1,'snicholls::crypto::address']]],
-  ['exponent_27',['exponent',['../classsnicholls_1_1crypto_1_1rsa_1_1public__key.html#ab02b4de8e01b65a12d11206b6db1a1bc',1,'snicholls::crypto::rsa::public_key']]],
-  ['extended_5fkey_5ftext_28',['extended_key_text',['../namespacesnicholls_1_1crypto_1_1hd.html#ac9690f351937084a2a798f1e574bfff6',1,'snicholls::crypto::hd']]],
-  ['extended_5fprivate_5fkey_29',['extended_private_key',['../classsnicholls_1_1crypto_1_1hd_1_1extended__private__key.html',1,'snicholls::crypto::hd::extended_private_key'],['../classsnicholls_1_1crypto_1_1hd_1_1extended__private__key.html#ae1f60f53eb74e885c56c57c9bb39d1c3',1,'snicholls::crypto::hd::extended_private_key::extended_private_key()']]],
-  ['extended_5fpublic_5fkey_30',['extended_public_key',['../structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html',1,'snicholls::crypto::hd']]]
+  ['ethereum_5faccount_5fat_24',['ethereum_account_at',['../group__address.html#gabbd32d62d93d5a56c847c8f20ef30b37',1,'snicholls::crypto::address::ethereum_account_at(const hd::extended_public_key &amp;parent, std::uint32_t index) noexcept'],['../group__address.html#ga886c2c7c662079acdc4d6cadcf1f9e55',1,'snicholls::crypto::address::ethereum_account_at(const hd::extended_public_key &amp;parent, const hd::derivation_path &amp;path) noexcept']]],
+  ['ethereum_5faccount_5fof_25',['ethereum_account_of',['../group__address.html#ga2507ed8df39e88673808d492a34b8690',1,'snicholls::crypto::address']]],
+  ['ethereum_5faddress_5fat_26',['ethereum_address_at',['../group__address.html#gadae66704dea653c76ae7c8336d330adb',1,'snicholls::crypto::address::ethereum_address_at(const hd::extended_public_key &amp;parent, std::uint32_t index) noexcept'],['../group__address.html#ga773a24d169ea78c2285e18c2a95e80e3',1,'snicholls::crypto::address::ethereum_address_at(const hd::extended_public_key &amp;parent, const hd::derivation_path &amp;path) noexcept']]],
+  ['ethereum_5faddress_5fof_27',['ethereum_address_of',['../group__address.html#gac42739c86e010c5ecfdb3828b8291451',1,'snicholls::crypto::address']]],
+  ['ethereum_5faddress_5ftext_28',['ethereum_address_text',['../group__address.html#ga3d32b94f5f44fd765ee2d3d13221d239',1,'snicholls::crypto::address']]],
+  ['exponent_29',['exponent',['../classsnicholls_1_1crypto_1_1rsa_1_1public__key.html#ab02b4de8e01b65a12d11206b6db1a1bc',1,'snicholls::crypto::rsa::public_key']]],
+  ['extended_5fkey_5ftext_30',['extended_key_text',['../namespacesnicholls_1_1crypto_1_1hd.html#ac9690f351937084a2a798f1e574bfff6',1,'snicholls::crypto::hd']]],
+  ['extended_5fprivate_5fkey_31',['extended_private_key',['../classsnicholls_1_1crypto_1_1hd_1_1extended__private__key.html',1,'snicholls::crypto::hd::extended_private_key'],['../classsnicholls_1_1crypto_1_1hd_1_1extended__private__key.html#ae1f60f53eb74e885c56c57c9bb39d1c3',1,'snicholls::crypto::hd::extended_private_key::extended_private_key()']]],
+  ['extended_5fpublic_5fkey_32',['extended_public_key',['../structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html',1,'snicholls::crypto::hd']]]
 ];
