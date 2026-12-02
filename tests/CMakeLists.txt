@@ -25,6 +25,7 @@ add_executable(snicholls_crypto_tests
     address/solana_test.cpp
     address/tron_test.cpp
     bip39/mnemonic_test.cpp
+    composite/mldsa65_ed25519_test.cpp
     bip39/mnemonic_oracles_test.cpp
     bip39/wordlist_test.cpp
     curve25519/ed25519_test.cpp

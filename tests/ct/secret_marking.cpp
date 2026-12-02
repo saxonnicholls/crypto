@@ -27,6 +27,7 @@
 #include <snicholls/crypto/aead/aes_key_wrap.hpp>
 #include <snicholls/crypto/aead/chacha20_poly1305.hpp>
 #include <snicholls/crypto/bip39/mnemonic.hpp>
+#include <snicholls/crypto/composite/mldsa65_ed25519.hpp>
 #include <snicholls/crypto/curve25519/ed25519.hpp>
 #include <snicholls/crypto/curve25519/x25519.hpp>
 #include <snicholls/crypto/hd/bip32.hpp>
@@ -625,6 +626,27 @@ void mldsa_paths()
     mldsa_set<snicholls::crypto::mldsa::ml_dsa_87>("ML-DSA-87 key generation and signing");
 }
 
+// Composite ML-DSA-65 with Ed25519: the 64 bytes of the private key and ML-DSA's rnd secret. Nothing is revealed but
+// what ML-DSA reveals
+void composite_paths()
+{
+    namespace hybrid = snicholls::crypto::composite::mldsa65_ed25519;
+    std::array<std::uint8_t, 64> seeds{};
+    for (std::size_t i = 0; i < seeds.size(); ++i)
+        seeds[i] = static_cast<std::uint8_t>(0x61 + 5 * i);
+    mark_secret(seeds);
+    const auto key = hybrid::private_key::from_bytes(seeds).unwrap();
+    auto pub = key.public_key();
+    make_public(pub);
+    const std::array<std::uint8_t, 5> msg{1, 2, 3, 4, 5};
+    const std::array<std::uint8_t, 2> context{6, 7};
+    auto rnd = bytes32(47);
+    mark_secret(rnd);
+    auto sig = key.sign(msg, context, rnd).unwrap();
+    make_public(sig);
+    check(hybrid::verify(pub, msg, context, sig).is_ok(), "composite ML-DSA-65 with Ed25519: key and sign");
+}
+
 void bip39_paths()
 {
     using namespace snicholls::crypto::bip39;
@@ -716,6 +738,7 @@ int main(int argc, char** argv)
     hd_paths();
     curve25519_paths();
     mldsa_paths();
+    composite_paths();
     bip39_paths();
     hqc_paths();
     std::printf("%s\n", failures == 0 ? "all paths ran" : "results wrong");

@@ -277,7 +277,7 @@ def rfc10073(raw):
     import base64
     text = raw.decode("utf-8-sig")
     start = text.index('{\n   "m": ', text.index("\nAppendix E.  Test Vectors\n"))
-    end = text.index("\nAcknowledgments\n", start)
+    end = start + re.search(r"\n\S", text[start:]).start()   # the next unindented line: the following section
     data = json.loads(re.sub(r"\s+", "", text[start:text.rindex("}", start, end) + 1]))
 
     def hx(b64):

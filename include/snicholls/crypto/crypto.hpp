@@ -46,6 +46,10 @@
 /// \ingroup crypto
 /// \brief Hybrid Public Key Encryption (RFC 9180): DHKEM on X25519 and P-256, HKDF-SHA256 and HKDF-SHA512, AES-GCM and
 /// ChaCha20Poly1305, in the Base, PSK, Auth and AuthPSK modes; the KEM is a concept.
+/// \defgroup composite Composite signatures
+/// \ingroup crypto
+/// \brief A post-quantum signature with a traditional one, both required: ML-DSA-65 with Ed25519 (RFC 10073).
+
 /// \defgroup mldsa ML-DSA
 /// \ingroup crypto
 /// \brief ML-DSA (FIPS 204), the module-lattice signature: ML-DSA-44, ML-DSA-65 and ML-DSA-87, pure, pre-hash and
@@ -106,6 +110,7 @@
 #include <snicholls/crypto/address/solana.hpp>
 #include <snicholls/crypto/address/tron.hpp>
 #include <snicholls/crypto/bip39/mnemonic.hpp>
+#include <snicholls/crypto/composite/mldsa65_ed25519.hpp>
 #include <snicholls/crypto/bip39/wordlist.hpp>
 #include <snicholls/crypto/curve25519/ed25519.hpp>
 #include <snicholls/crypto/curve25519/edwards.hpp>
