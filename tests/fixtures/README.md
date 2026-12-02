@@ -63,6 +63,17 @@ themselves, with the section they come from.
 |---|---|---|
 | `rfc8032_ed25519.txt` | RFC 8032 section 7.1, <https://www.rfc-editor.org/rfc/rfc8032.txt>, converted by `scripts/generate_wycheproof_fixtures.py --rfc8032` (TEST 1024's message is 1,023 bytes) | `ed63657ff389301282b169b0abde9b5dd2c7e4d524fdfa5da6ff3094fc93c4c3` |
 
+## HPKE
+
+| Fixture | Source | Source SHA-256 | Licence |
+|---|---|---|---|
+| `rfc9180_hpke.txt` | RFC 9180's test vectors (appendix A prints some of them; the whole set is `test-vectors.json`), <https://github.com/cfrg/draft-irtf-cfrg-hpke/blob/b1f7cb0cdeab6906c61b3d6574e8bdfdbe1cd3fb/test-vectors.json>, converted by `scripts/generate_hpke_fixtures.py --source DIR` | `61fc662f01996cd06d713dacf5e133167bd309a1f329442d53f1e21a47b3ede6` | IETF Trust (RFC 9180) |
+
+Kept: the 64 vectors of the suites this library has (DHKEM(P-256, HKDF-SHA256) and DHKEM(X25519, HKDF-SHA256); HKDF-SHA256
+and HKDF-SHA512; AES-128-GCM, AES-256-GCM, ChaCha20Poly1305 and export-only; Base, PSK, Auth and AuthPSK), each with its
+three exports and, of its 257 encryptions, the six sequence numbers the RFC prints (0, 1, 2, 4, 255, 256): 288
+encryptions and 192 exports, about 160 kB. Left out: the 64 vectors of DHKEM(P-521) and DHKEM(X448).
+
 ## secp256k1
 
 | Fixture | Source | Source SHA-256 | Licence |
