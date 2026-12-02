@@ -33,6 +33,7 @@
 #include <snicholls/crypto/hd/slip10.hpp>
 #include <snicholls/crypto/hpke/hpke.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
+#include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
@@ -321,6 +322,39 @@ void mlkem_paths()
     mlkem_path<4>(d, z, m, "ML-KEM-1024 keygen, encaps, decaps");
 }
 
+// X-Wing: the 32-byte decapsulation key and the 64-byte encapsulation seed are secret, and with them everything
+// they expand to and both component shared secrets. The encapsulation key and the ciphertext are public. From
+// the seed and from the expanded key, with a valid and a damaged ciphertext
+void xwing_paths()
+{
+    using namespace snicholls::crypto;
+    auto seed = bytes32(43);
+    std::array<std::uint8_t, 64> eseed{};
+    for (std::size_t i = 0; i < eseed.size(); ++i)
+        eseed[i] = static_cast<std::uint8_t>(0x47 + 11 * i);
+    mark_secret(seed);
+    mark_secret(eseed);
+    auto pair = xwing::generate_key_derand(seed);
+    make_public(pair.ek);
+    auto sent = xwing::encapsulate_derand(pair.ek, eseed);
+    make_public(sent.ct);
+    auto damaged = sent.ct;
+    damaged[1100] ^= 1;
+    const auto from_seed = xwing::decapsulate(pair.dk, sent.ct), other = xwing::decapsulate(pair.dk, damaged);
+    auto agree = from_seed == sent.shared_secret, rejected = !(other == sent.shared_secret);
+    make_public(agree);
+    make_public(rejected);
+    check(agree && rejected, "X-Wing keygen, encapsulate, decapsulate");
+
+    // The expanded key: its encapsulation key, and the copy of ML-KEM's inside ML-KEM's decapsulation key, are public
+    const auto expanded = xwing::expanded_decapsulation_key::expand(pair.dk);
+    VALGRIND_MAKE_MEM_DEFINED(&expanded.public_key(), sizeof(xwing::encapsulation_key));
+    VALGRIND_MAKE_MEM_DEFINED(expanded.ml_kem().encapsulation_key_bytes().data(), mlkem::encapsulation_key_size<3> + 32);
+    auto again = xwing::decapsulate(expanded, sent.ct) == sent.shared_secret;
+    make_public(again);
+    check(again, "X-Wing decapsulate with an expanded key");
+}
+
 void jose_paths()
 {
     using namespace snicholls::crypto;
@@ -543,6 +577,7 @@ int main(int argc, char** argv)
     sharing_paths();
     slhdsa_paths();
     mlkem_paths();
+    xwing_paths();
     rsa_paths();
     hd_paths();
     curve25519_paths();

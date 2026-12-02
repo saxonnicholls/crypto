@@ -66,6 +66,11 @@
 /// \ingroup crypto
 /// \brief ML-KEM (FIPS 203): the post-quantum key-encapsulation mechanism, ML-KEM-512, ML-KEM-768 and ML-KEM-1024.
 
+/// \defgroup kem Key encapsulation
+/// \ingroup crypto
+/// \brief What a key-encapsulation mechanism is to generic code (`kem_like`, its conformance kit), and X-Wing, the
+/// hybrid of X25519 and ML-KEM-768.
+
 /// \defgroup wallet Wallets
 /// \ingroup crypto
 /// \brief BIP-39 mnemonics, BIP-32 and SLIP-10 derivation, and derivation paths.
@@ -103,6 +108,9 @@
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/lms/lms.hpp>
+#include <snicholls/crypto/kem/kem.hpp>
+#include <snicholls/crypto/kem/kem_conformance.hpp>
+#include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
 #include <snicholls/crypto/slhdsa/slh_dsa.hpp>

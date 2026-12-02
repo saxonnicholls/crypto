@@ -53,6 +53,9 @@ add_executable(snicholls_crypto_tests
     jose/ecdh_es_test.cpp
     jose/ecdh_es_oracles_test.cpp
     lms/lms_test.cpp
+    kem/kem_test.cpp
+    kem/kem_conformance_test.cpp
+    kem/xwing_test.cpp
     mlkem/ml_kem_test.cpp
     hd/slip10_test.cpp
     hd/slip10_oracles_test.cpp

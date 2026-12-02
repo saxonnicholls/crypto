@@ -54,7 +54,7 @@ accepted, `invalid` must be rejected, `acceptable` may go either way (each test 
 `x25519.txt` and the two DER ECDSA files are each about 105 KB: plain hex, one case per line, kept whole. The ECDSA
 files give each group's public key once, on a `key - <uncompressed SEC1 key>` line before its tests.
 
-## ML-KEM (`acvp/`, `wycheproof/mlkem_*.txt`, `cctv/`)
+## ML-KEM and X-Wing (`acvp/`, `wycheproof/mlkem_*.txt`, `cctv/`, `xwing/`)
 
 Converted by `scripts/generate_kem_fixtures.py --acvp <dir> --acvp-commit <sha> --wycheproof <dir>
 --wycheproof-commit <sha> --cctv <dir> --cctv-commit <sha>` (`--check` compares and writes nothing). Lines are
@@ -105,6 +105,14 @@ standard did not change.
 | `cctv/ml_kem_unlucky.txt` | `ML-KEM-512.txt` | `9d4e0ae011978a8f88a49b755ea6996a693428aaea0477c84331580c15b77a9b` | 3 |
 | | `ML-KEM-768.txt` | `fede6f787581dc708e5c3337d7e49de33333d23023470668cd0588b65ad0ba90` | |
 | | `ML-KEM-1024.txt` | `8da6cdb2fb0d4e2223dfa5229ec97d4ded7b93bd8b2202e9a7533850c817b8cd` | |
+
+**X-Wing** (`xwing/`): the test vectors of the Internet-Draft itself, appendix C of its plain text, converted by
+`scripts/generate_kem_fixtures.py --xwing draft-connolly-cfrg-xwing-kem-11.txt` (the hex gathered across the
+text's line and page breaks; each value's length is checked).
+
+| Fixture | Source | Source SHA-256 | Tests |
+|---|---|---|---|
+| `xwing/draft_11.txt` | <https://www.ietf.org/archive/id/draft-connolly-cfrg-xwing-kem-11.txt> (23 September 2026), appendix C | `1353f61f0d706199d86b6802eab83cabbb5195b2d99fb35bca20f5e4f83db786` | 3 |
 
 The accumulated vectors (100 and 10,000 random key pairs hashed into one value) are the Go standard library's
 (`crypto/mlkem`, `mlkem_test.go`, `TestAccumulated`, Go 1.24.0): two hashes, written into the test.

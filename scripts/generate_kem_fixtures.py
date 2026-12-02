@@ -18,14 +18,18 @@
 #      CC0 1.0), whose matrix needs far more SHAKE128 output than usual (more than 575 bytes for one entry, a
 #      chance of 2^-38), into tests/fixtures/cctv/ml_kem_unlucky.txt. They were made for the draft of FIPS 203,
 #      whose key generation differs from the standard's (G(d) became G(d || k)), so d and z are dropped and the
-#      vector is kept as what the standard did not change: encapsulation to ek with m, and decapsulation with dk.
+#      vector is kept as what the standard did not change: encapsulation to ek with m, and decapsulation with dk;
+#    - X-Wing's own test vectors, appendix C of the Internet-Draft's plain text
+#      (https://www.ietf.org/archive/id/draft-connolly-cfrg-xwing-kem-<nn>.txt), into
+#      tests/fixtures/xwing/draft_<nn>.txt.
 #
 #  The JSON is downloaded by hand into directories of its own and passed here; this script never fetches anything,
 #  so a fixture is reproducible from the recorded source files alone (their SHA-256 values are in
 #  tests/fixtures/README.md and in each fixture's header).
 #
 #      python3 -I scripts/generate_kem_fixtures.py --acvp DIR --acvp-commit SHA \
-#          --wycheproof DIR --wycheproof-commit SHA --cctv DIR --cctv-commit SHA [--check]
+#          --wycheproof DIR --wycheproof-commit SHA --cctv DIR --cctv-commit SHA \
+#          --xwing draft-connolly-cfrg-xwing-kem-11.txt [--check]
 #
 #  --acvp DIR holds ML-KEM-keyGen-FIPS203/internalProjection.json and ML-KEM-encapDecap-FIPS203/
 #  internalProjection.json; --wycheproof DIR holds the twelve mlkem_*.json files; --cctv DIR holds
@@ -51,6 +55,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -204,6 +209,45 @@ def cctv(source, commit):
     return {os.path.join("cctv", "ml_kem_unlucky.txt"): lines + rows}
 
 
+def xwing(path):
+    """The X-Wing draft's appendix C: seed, sk, pk, eseed, ct and ss of each vector, the hex gathered across the
+    line breaks and page breaks of the plain text."""
+    raw = open(path, "rb").read()
+    name = os.path.basename(path)
+    revision = re.fullmatch(r"draft-connolly-cfrg-xwing-kem-(\d+)\.txt", name)
+    if not revision:
+        raise SystemExit("generate_kem_fixtures: --xwing takes draft-connolly-cfrg-xwing-kem-<nn>.txt")
+    text = raw.decode("utf-8").splitlines()
+    start = next(i for i, line in enumerate(text) if line.startswith("Appendix C.") and i > 200)
+    end = next(i for i, line in enumerate(text) if line.startswith("Appendix D.") and i > start)
+    names = ["seed", "sk", "pk", "eseed", "ct", "ss"]
+    vectors, current, key = [], {}, None
+    for line in text[start + 1:end]:
+        words = line.split()
+        if words and words[0] in names and not line.startswith(" "):
+            key = words[0]
+            if key == "seed" and current:
+                vectors.append(current)
+                current = {}
+            current[key] = "".join(words[1:])
+        elif key and len(words) == 1 and line.startswith("  ") and re.fullmatch(r"[0-9a-f]+", words[0]):
+            current[key] += words[0]
+    vectors.append(current)
+    lengths = {"seed": 32, "sk": 32, "pk": 1216, "eseed": 64, "ct": 1120, "ss": 32}
+    lines = [
+        "# X-Wing test vectors: appendix C of %s, converted by scripts/generate_kem_fixtures.py" % name[:-4],
+        "# Source: https://www.ietf.org/archive/id/%s, SHA-256 %s" % (name, hashlib.sha256(raw).hexdigest()),
+        "# Lines: xwing number seed sk pk eseed ct ss",
+        "#   (sk, pk) = GenerateKeyPairDerand(seed); (ss, ct) = EncapsulateDerand(pk, eseed); ss = Decapsulate(ct, sk)",
+    ]
+    for n, v in enumerate(vectors, 1):
+        for k in names:
+            if len(v.get(k, "")) != 2 * lengths[k]:
+                raise SystemExit("generate_kem_fixtures: X-Wing vector %d: %s is not %d bytes" % (n, k, lengths[k]))
+        lines.append("xwing %d %s" % (n, " ".join(v[k] for k in names)))
+    return {os.path.join("xwing", "draft_%s.txt" % revision.group(1)): lines}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Convert the KEM test vectors into tests/fixtures/")
     parser.add_argument("--acvp", help="directory holding the two ACVP ML-KEM directories")
@@ -212,6 +256,7 @@ def main():
     parser.add_argument("--wycheproof-commit", help="the Wycheproof commit the files were downloaded at")
     parser.add_argument("--cctv", help="directory holding CCTV's ML-KEM/unluckysample files as unluckysample/")
     parser.add_argument("--cctv-commit", help="the CCTV commit the files were downloaded at")
+    parser.add_argument("--xwing", help="the X-Wing Internet-Draft's plain text, under its own name")
     parser.add_argument("--check", action="store_true", help="compare with the fixtures, write nothing")
     args = parser.parse_args()
 
@@ -228,8 +273,10 @@ def main():
         if not args.cctv_commit:
             parser.error("--cctv needs --cctv-commit")
         fixtures.update(cctv(args.cctv, args.cctv_commit))
+    if args.xwing:
+        fixtures.update(xwing(args.xwing))
     if not fixtures:
-        parser.error("nothing to convert: give --acvp, --wycheproof and/or --cctv")
+        parser.error("nothing to convert: give --acvp, --wycheproof, --cctv and/or --xwing")
 
     stale = 0
     for name, lines in sorted(fixtures.items()):
