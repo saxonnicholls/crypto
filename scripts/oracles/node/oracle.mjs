@@ -296,6 +296,27 @@ const LIBS = {
         if (d.prefix !== q.hrp) throw new Refused("prefix");
         return { ver: d.version, prog: hex(d.data) };
       },
+      // Taproot: the output key and address of an internal key and an optional merkle root (bitcoinjs), and the
+      // parity and the private key that signs for it (tiny-secp256k1, as bitcoinjs's own taproot example tweaks a signer)
+      taproot: (q) => {
+        const sk = bytes(q.sk);
+        const pub = ecc.pointFromScalar(sk, true);
+        const internalPubkey = pub.slice(1, 33);
+        const hash = q.root ? bytes(q.root) : undefined;
+        const pay = refuse(() => bitcoin.payments.p2tr({ internalPubkey, hash }));
+        const tweak = bitcoin.crypto.taggedHash("TapTweak", hash ? Buffer.concat([internalPubkey, hash]) : internalPubkey);
+        const added = ecc.xOnlyPointAddTweak(internalPubkey, tweak);
+        const tweaked = ecc.privateAdd(pub[0] === 3 ? ecc.privateNegate(sk) : sk, tweak);
+        if (!added || !tweaked) throw new Refused("tweak");
+        return {
+          internal: hex(internalPubkey),
+          output: hex(pay.pubkey),
+          parity: added.parity,
+          addr: pay.address,
+          tweaked: hex(tweaked),
+          tweaked_xonly: hex(ecc.pointFromScalar(tweaked, true).slice(1, 33)),
+        };
+      },
       // The standard addresses of one public key: P2PKH, P2SH-P2WPKH (BIP-49), P2WPKH (BIP-84), and P2TR with the
       // key as the BIP-86 internal key (the output key tweaked by bitcoinjs)
       addresses: (q) => {

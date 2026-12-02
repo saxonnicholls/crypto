@@ -68,6 +68,7 @@ themselves, with the section they come from.
 | Fixture | Source | Source SHA-256 | Licence |
 |---|---|---|---|
 | `bip340.txt` | BIP-340's `test-vectors.csv`, <https://github.com/bitcoin/bips/blob/a7f91321f25b5be8d93e901775621c21519e80b7/bip-0340/test-vectors.csv>, converted by `scripts/generate_wycheproof_fixtures.py --bip340` (19 vectors) | `34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d` | BSD-2-Clause (BIP-340) |
+| `bip341.txt` | BIP-341's `wallet-test-vectors.json`, <https://github.com/bitcoin/bips/blob/8455d73ddfd763c1057e176d4919b0b061c786f6/bip-0341/wallet-test-vectors.json>, converted by `scripts/generate_taproot_fixtures.py --source DIR` (7 output keys with their 12 leaves and control blocks, 7 key-path signatures) | `403e19fb81dd1f31e745699216308f61fb403774b2aafa87b631b8f7c042d37f` | BSD-3-Clause (BIP-341) |
 | `rfc6979_secp256k1.txt` | RFC 6979 signatures over secp256k1 with SHA-256 and low-S: rows 1 and 2 are the values published with the curve's RFC 6979 test suites (key 1, "Satoshi Nakamoto" and "All those moments will be lost in time..."); all 16 rows (4 keys x 4 messages) were produced by `@noble/curves` 1.6.0 (MIT), `secp256k1.sign(sha256(m), key, {lowS: true})`, an independent implementation | - | MIT (the oracle) |
 
 RFC 6979's own vectors (appendix A.2.5, P-256 with SHA-256, "sample" and "test") are written into
@@ -151,6 +152,7 @@ The differences found and stated (each in the fixture's header too):
 | BIP-32, SLIP-10 | bitcoinjs bip32, ed25519-hd-key | no derivation along the empty path `m` | the master key |
 | Addresses of an xpub's child | ethers, bitcoinjs bip32, the SLIP-10 reference | all refuse a hardened index from a public key; the EIP-55 text is ethers' alone | the same (`errc::hardened_required`) |
 | Shamir's secret sharing | shamir-secret-sharing | writes a share as its bytes, then its number; its own splits are random, so it is asked only to rebuild | a share is its number, then its bytes; the generator reorders, the library does not |
+| Taproot | bitcoinjs (`payments.p2tr`), tiny-secp256k1 | bitcoinjs gives the output key and address; it has no function for the private key, so the tweaked key is tiny-secp256k1's `privateNegate` and `privateAdd`, as bitcoinjs's own example tweaks a signer, and its public key is checked against the output key before the row is written | `taproot_tweaked_key` |
 | Bitcoin addresses of an xpub's child | bitcoinjs for the three addresses on both networks; the child key by every BIP-32 oracle | an extended key's version (xpub, ypub, zpub) does not choose the address: all three kinds are computed for every key | the same: the caller chooses the function |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | reads an even modulus as a key | refuses it (`errc::invalid_public_key`) |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | accepts rsaEncryption parameters other than NULL (RFC 3279 requires NULL) | refuses them |

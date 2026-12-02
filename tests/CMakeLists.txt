@@ -79,6 +79,8 @@ add_executable(snicholls_crypto_tests
     secp256k1/scalar_test.cpp
     secp256k1/schnorr_test.cpp
     secp256k1/schnorr_oracles_test.cpp
+    secp256k1/taproot_test.cpp
+    secp256k1/taproot_oracles_test.cpp
 )
 target_link_libraries(snicholls_crypto_tests PRIVATE snicholls::crypto GTest::gtest_main GTest::gmock)
 # The official test vectors (tests/fixtures/), read at run time; provenance in tests/fixtures/README.md

@@ -6,14 +6,16 @@
 //
 
 /// \file
-/// \brief Bitcoin's single-key addresses (P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys.
+/// \brief Bitcoin's single-key addresses (P2TR, P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys.
 /// \ingroup address
 ///
 /// \overview
-/// The addresses a wallet shows for one secp256k1 key, each over HASH160 of the compressed public key:
+/// The addresses a wallet shows for one secp256k1 key: taproot's is of the key tweaked (BIP-341), the others are
+/// over HASH160 of the compressed public key.
 ///
 /// | Function | Standard | Path | Text |
 /// |---|---|---|---|
+/// | `p2tr_address` | BIP-341, BIP-350 | BIP-86, `m/86'/0'/0'/0/0` | `bc1p...`, taproot |
 /// | `p2wpkh_address` | BIP-141, BIP-173 | BIP-84, `m/84'/0'/0'/0/0` | `bc1q...`, native segwit |
 /// | `p2sh_p2wpkh_address` | BIP-141, BIP-16 | BIP-49, `m/49'/0'/0'/0/0` | `3...`, segwit nested in P2SH |
 /// | `p2pkh_address` | the original | BIP-44, `m/44'/0'/0'/0/0` | `1...`, legacy |
@@ -31,9 +33,9 @@
 /// - Group: \ref address.
 ///
 /// \impls
-/// One. Taproot (BIP-86, `bc1p...`) is not here: its address is of a tweaked key, which needs BIP-341's tagged hash
-/// and an x-only point addition, and signing for it is BIP-340's. `segwit_encode(hrp, 1, x_only_key)` writes the text
-/// of a key already tweaked.
+/// One. `p2tr_address` takes a wallet's key as the internal key and tweaks it with no script tree, as BIP-86 says;
+/// `p2tr_output_address` writes the text of an output key already made (`secp256k1/taproot.hpp`), for a key that
+/// commits to scripts. Signing for either is BIP-340's, with `taproot_tweaked_key`.
 ///
 /// \contracts
 /// - `constexpr`, `noexcept`, no allocation.
@@ -49,7 +51,8 @@
 /// base58check's and bech32's; `errc::invalid_version` (another network's version byte),
 /// `errc::invalid_length` (a payload that is not 33 or 34 bytes), `errc::non_canonical` (a compression flag that is
 /// not 0x01), `errc::invalid_private_key` (zero, or not below the group order), `errc::invalid_hrp` (a network whose
-/// HRP is not valid bech32).
+/// HRP is not valid bech32), `errc::invalid_tweak` (`p2tr_address`: a key whose tweak gives no output key,
+/// probability about 2^-128).
 ///
 /// \examples
 /// \snippet address/bitcoin_demo.cpp bitcoin
@@ -59,14 +62,16 @@
 /// `bech32_benchmark.cpp`).
 ///
 /// \testing
-/// `tests/address/bitcoin_test.cpp`: BIP-173's P2WPKH example, BIP-84's and BIP-49's test vectors from the mnemonic
+/// `tests/address/bitcoin_test.cpp`: BIP-86's taproot vectors, BIP-173's P2WPKH example, BIP-84's and BIP-49's test vectors from the mnemonic
 /// down (addresses and WIF), private key 1's legacy address and both WIF forms, the round trip, and the refusals
 /// (another network, a bad flag, a truncated key). `demos/address/bitcoin_demo.cpp`.
 ///
 /// \deps
-/// `address/base58check.hpp`, `address/bech32.hpp`, `secp256k1/keys.hpp`.
+/// `address/base58check.hpp`, `address/bech32.hpp`, `secp256k1/keys.hpp`, `secp256k1/taproot.hpp`.
 ///
 /// \gotchas
+/// - A taproot address is not of the key itself: the private key that spends from `p2tr_address(key)` is
+///   `taproot_tweaked_key` of the wallet's key.
 /// - A WIF key says whether its public key is compressed, and the two forms have different addresses. Every address
 ///   here is of the compressed key; segwit forbids the uncompressed one.
 /// - testnet and regtest share base58 version bytes and differ only in the bech32 HRP (`tb` / `bcrt`).
@@ -83,6 +88,7 @@
 #include <snicholls/crypto/detail/hashes.hpp>
 #include <snicholls/crypto/error.hpp>
 #include <snicholls/crypto/secp256k1/keys.hpp>
+#include <snicholls/crypto/secp256k1/taproot.hpp>
 #include <snicholls/crypto/secret.hpp>
 
 #include <array>
@@ -142,6 +148,31 @@ struct wif_key {
                                                                     const bitcoin_network& network = bitcoin_mainnet) noexcept
 {
     return segwit_encode(network.hrp, 0, public_key_hash(key));
+}
+
+/// \brief The taproot address of an output key (P2TR, `bc1p...`). Variable time; public data only.
+/// \ingroup address
+/// \param output_key The output key Q, already tweaked (`secp256k1::taproot_output_key`). Not an internal key.
+/// \param network The network.
+/// \return The address, or `errc::invalid_hrp` for a network whose HRP is not valid.
+[[nodiscard]] constexpr result<bech32_text<>, errc> p2tr_output_address(const secp256k1::xonly_public_key& output_key,
+                                                                         const bitcoin_network& network = bitcoin_mainnet) noexcept
+{
+    return segwit_encode(network.hrp, 1, output_key.bytes);
+}
+
+/// \brief The taproot address of a key with no script tree (BIP-86, `bc1p...`). Variable time; public data only.
+/// \ingroup address
+/// \param key The wallet's public key: its x is the internal key, tweaked here.
+/// \param network The network.
+/// \return The address of the output key, or `errc::invalid_tweak` / `errc::invalid_hrp`.
+[[nodiscard]] constexpr result<bech32_text<>, errc> p2tr_address(const secp256k1::public_key& key,
+                                                                  const bitcoin_network& network = bitcoin_mainnet) noexcept
+{
+    const auto output = secp256k1::taproot_output_key(secp256k1::xonly_public_key{key.point().x.to_bytes()});
+    if (!output)
+        return err(output.unwrap_err());
+    return p2tr_output_address(output->key, network);
 }
 
 /// \brief The legacy address of a key (P2PKH, `1...`). Variable time; public data only.

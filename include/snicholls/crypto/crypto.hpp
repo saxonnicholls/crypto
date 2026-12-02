@@ -98,5 +98,6 @@
 #include <snicholls/crypto/secp256k1/rfc6979.hpp>
 #include <snicholls/crypto/secp256k1/scalar.hpp>
 #include <snicholls/crypto/secp256k1/schnorr.hpp>
+#include <snicholls/crypto/secp256k1/taproot.hpp>
 
 #endif /* snicholls_crypto_crypto_hpp */

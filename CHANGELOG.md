@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased: taproot
+
+Taproot keys and addresses (BIP-341, BIP-86), which a Bitcoin wallet needs to receive at `bc1p...` and to spend
+from it. Additive.
+
+- `secp256k1/taproot.hpp`: `taproot_tweak`, `taproot_output_key` (the key in the output, and its parity) and
+  `taproot_tweaked_key` (the private key that signs for it with BIP-340), each with and without a script tree's
+  root; `tapleaf_hash`, `tapbranch_hash` and `taproot_merkle_root` for the tree. The private path is constant
+  time in the key and is in the Valgrind check; everything else is public data. `constexpr` throughout.
+- `address/bitcoin.hpp`: `p2tr_address(key, network)` (BIP-86: the key as internal key, no scripts) and
+  `p2tr_output_address(output_key, network)` for an output key already made. `address/derived.hpp`:
+  `p2tr_address_at(xpub, index or path, network)`.
+- One new `errc` value, `invalid_tweak`: a tweak at or above the group order or one that gives no key, which
+  BIP-341 also fails on (probability about 2^-128).
+- Tests: all of BIP-341's `wallet-test-vectors.json` (a new fixture, `bip341.txt`: tweaks, output keys,
+  addresses, every leaf hash and every control block's path to its root, the tweaked private keys and the
+  signatures made with them, byte for byte); BIP-86's vectors from its account key; a new oracle fixture,
+  `taproot.txt` (bitcoinjs for the output key and address, tiny-secp256k1 for the parity and the tweaked private
+  key), and the P2TR column of `key_addresses.txt`, which the library now computes for itself. A demo and a
+  benchmark.
+
 ## Unreleased: secret sharing
 
 Shamir's secret sharing, for a key held by several people. Additive: a new area, `sharing/`.

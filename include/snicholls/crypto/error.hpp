@@ -85,6 +85,7 @@ enum class errc : unsigned char {
     invalid_share,            ///< A share numbered 0, or two shares with the same number.
     inconsistent_shares,      ///< A share beyond the threshold does not agree with the others: one of them is wrong.
     random_failed,            ///< The random source failed: nothing was made.
+    invalid_tweak,            ///< A taproot tweak at or above the group order, or one that gives no key (probability about 2^-128).
 };
 
 /// \brief The name of an error, for logs and messages; never key material.
@@ -121,6 +122,7 @@ enum class errc : unsigned char {
     case errc::invalid_share: return "invalid_share";
     case errc::inconsistent_shares: return "inconsistent_shares";
     case errc::random_failed: return "random_failed";
+    case errc::invalid_tweak: return "invalid_tweak";
     }
     return "unknown";
 }

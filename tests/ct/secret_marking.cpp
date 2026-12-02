@@ -39,6 +39,7 @@
 #include <snicholls/crypto/rsa/sign.hpp>
 #include <snicholls/crypto/secp256k1/ecdsa.hpp>
 #include <snicholls/crypto/secp256k1/schnorr.hpp>
+#include <snicholls/crypto/secp256k1/taproot.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
 
 #include <array>
@@ -101,6 +102,20 @@ void secp256k1_paths()
     make_public(xonly);
     make_public(ssig);
     check(static_cast<bool>(schnorr_verify(xonly, hash, ssig)), "BIP-340 sign");
+
+    // Taproot: the private key that signs for the output key, with and without a script tree's root (public)
+    taproot_hash root{};
+    root[0] = 7;
+    for (const bool rooted : {false, true}) {
+        auto tweaked = rooted ? taproot_tweaked_key(key, root) : taproot_tweaked_key(key);
+        check(tweaked.is_ok(), "taproot tweaked key");
+        auto tsig = schnorr_sign(*tweaked, hash, aux);
+        auto tpub = xonly_public_key_of(*tweaked);
+        make_public(tsig);
+        make_public(tpub);
+        const auto output = rooted ? taproot_output_key(xonly, root) : taproot_output_key(xonly);
+        check(output.is_ok() && output->key == tpub && static_cast<bool>(schnorr_verify(tpub, hash, tsig)), "taproot key path");
+    }
 }
 
 void aead_paths()

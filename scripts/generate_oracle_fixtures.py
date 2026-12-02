@@ -330,8 +330,7 @@ def gen_secp256k1(pool, fx):
     f = Fixture("key_addresses.txt", "The addresses of a secp256k1 public key",
                 "compressed key, P2PKH, P2SH-P2WPKH (BIP-49), P2WPKH (BIP-84), P2TR output key (the key as BIP-86's "
                 "internal key, tweaked), P2TR address, Ethereum address",
-                ["The taproot tweak is not part of this library; the replay checks the P2TR address's encoding of",
-                 "the output key the oracle computed."])
+["The P2TR columns are of the key as internal key with no script tree (BIP-86)."])
     sample = good[16:416]
     btc = pool.ask("addresses", [{"pub": c} for _, c, _ in sample])
     eth = pool.ask("eth_address", [{"pub": u} for _, _, u in sample])
@@ -342,6 +341,29 @@ def gen_secp256k1(pool, fx):
         if bl and el:
             f.add([c] + bv + [ev], bl + el)
     fx.append(f)
+    # Taproot (BIP-341): the output key of an internal key, with and without a script tree's root, and the private
+    # key that signs for it
+    rng = random.Random("secp256k1 taproot v1")
+    f = Fixture("taproot.txt", "Taproot output keys and the private keys that sign for them (BIP-341, BIP-86)",
+                "private key, merkle root ('-': no script tree, BIP-86), internal key (x only), output key, the output "
+                "key's parity, P2TR address, tweaked private key",
+                ["bitcoinjs makes the output key and the address (payments.p2tr); tiny-secp256k1 makes the parity",
+                 "(xOnlyPointAddTweak) and the tweaked private key (privateNegate when the public key's y is odd, then",
+                 "privateAdd of the TapTweak hash), and its x-only public key must be the output key."])
+    cases = [{"sk": k, "root": hx(rand_bytes(rng, 32)) if i % 3 == 0 else None} for i, (k, _, _) in enumerate(good[16:316])]
+    cases += [{"sk": i32(1), "root": None}, {"sk": i32(N - 1), "root": None}, {"sk": i32(1), "root": i32(0)},
+              {"sk": i32(N - 1), "root": hx(b"\xff" * 32)}]
+    for case, ans in zip(cases, pool.ask("taproot", cases)):
+        v, libs = consensus(pool, f.name, case, ans,
+                            lambda lib, a: [a["internal"], a["output"], a["parity"], a["addr"], a["tweaked"]])
+        if not libs or v is None:
+            continue
+        if ans[libs[0]]["tweaked_xonly"] != v[1]:
+            fail(f.name, case, "the tweaked private key's public key is not the output key")
+            continue
+        f.add([case["sk"], case["root"]] + v, libs)
+    fx.append(f)
+
     return good, sigs, pub_of
 
 

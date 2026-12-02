@@ -35,6 +35,7 @@ snicholls_crypto_add_benchmark(rsa_sign_benchmark rsa/sign_benchmark.cpp)
 snicholls_crypto_add_benchmark(bip32_benchmark hd/bip32_benchmark.cpp)
 snicholls_crypto_add_benchmark(ecdsa_benchmark secp256k1/ecdsa_benchmark.cpp)
 snicholls_crypto_add_benchmark(schnorr_benchmark secp256k1/schnorr_benchmark.cpp)
+snicholls_crypto_add_benchmark(taproot_benchmark secp256k1/taproot_benchmark.cpp)
 
 # The informational dudect-style timing test (benchmarks/ct/timing.cpp): fixed against random secrets, Welch's t.
 # The smoke run is short; run it by hand with more samples for evidence. It fails only on a wrong result.
