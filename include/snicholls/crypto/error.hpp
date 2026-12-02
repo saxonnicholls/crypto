@@ -86,6 +86,8 @@ enum class errc : unsigned char {
     inconsistent_shares,      ///< A share beyond the threshold does not agree with the others: one of them is wrong.
     random_failed,            ///< The random source failed: nothing was made.
     invalid_tweak,            ///< A taproot tweak at or above the group order, or one that gives no key (probability about 2^-128).
+    invalid_psk,              ///< HPKE: a pre-shared key without its id, an id without its key, or a key shorter than 32 bytes.
+    message_limit_reached,    ///< HPKE: a context has sealed or opened its last message; its sequence number cannot go on.
 };
 
 /// \brief The name of an error, for logs and messages; never key material.
@@ -123,6 +125,8 @@ enum class errc : unsigned char {
     case errc::inconsistent_shares: return "inconsistent_shares";
     case errc::random_failed: return "random_failed";
     case errc::invalid_tweak: return "invalid_tweak";
+    case errc::invalid_psk: return "invalid_psk";
+    case errc::message_limit_reached: return "message_limit_reached";
     }
     return "unknown";
 }
