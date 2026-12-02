@@ -886,7 +886,7 @@ template <std::size_t K, random_source_like Random>
 }
 
 /// \brief One ML-KEM parameter set as a type: its sizes, its key types and its operations under fixed names, the
-/// shape generic code takes a key-encapsulation mechanism in (`kem/kem.hpp`).
+/// shape generic code takes a key-encapsulation mechanism in (`kem/kem.hpp`, `kem_like`).
 /// \ingroup mlkem
 ///
 /// The seed of `derive_key_pair` is `d || z`, the 64 bytes FIPS 203 allows a decapsulation key to be kept as; the
@@ -922,11 +922,11 @@ struct ml_kem {
 
     /// \brief The key pair of a seed: `keygen_internal` on `d || z`. Constant time.
     /// \param seed `d`, then `z`: 64 uniformly random bytes, secret.
-    /// \return The key pair.
-    [[nodiscard]] static constexpr key_pair derive_key_pair(std::span<const std::uint8_t, key_seed_size> seed) noexcept
+    /// \return The key pair; never an error.
+    [[nodiscard]] static constexpr result<key_pair, errc> derive_key_pair(std::span<const std::uint8_t, key_seed_size> seed) noexcept
     {
         auto pair = keygen_internal<K>(seed.template first<seed_size>(), seed.template last<seed_size>());
-        return {pair.ek, std::move(pair.dk)};
+        return ok(key_pair{pair.ek, std::move(pair.dk)});
     }
 
     /// \brief A new key pair: `generate_key`.

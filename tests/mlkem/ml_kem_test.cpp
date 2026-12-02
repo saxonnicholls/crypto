@@ -247,7 +247,7 @@ void wycheproof(int expected_tests)
         if (kind == "keygen") {
             ASSERT_TRUE(is_valid) << id;
             const auto seed = fixed<64>(r[3]);
-            const auto pair = mlkem::ml_kem<K>::derive_key_pair(seed);
+            const auto pair = mlkem::ml_kem<K>::derive_key_pair(seed).unwrap();
             EXPECT_EQ(sha256_hex(pair.public_key.bytes()), r[4]) << id;
             EXPECT_EQ(sha256_hex(pair.secret_key.reveal()), r[5]) << id;
             ++keygen;
@@ -340,7 +340,7 @@ std::string accumulated_768(int tests)
     snicholls::crypto::detail::shake128 out;
     for (int i = 0; i < tests; ++i) {
         const auto seed = in.next<64>();
-        const auto pair = mlkem::ml_kem_768::derive_key_pair(seed);
+        const auto pair = mlkem::ml_kem_768::derive_key_pair(seed).unwrap();
         out.update(pair.public_key.bytes());
         const auto m = in.next<32>();
         const auto sent = mlkem::encaps_internal(pair.public_key, m);
@@ -539,7 +539,7 @@ void scheme_type()
     std::array<std::uint8_t, 64> seed{};
     for (std::size_t i = 0; i < 64; ++i)
         seed[i] = static_cast<std::uint8_t>(i * 11 + K);
-    const auto pair = kem::derive_key_pair(seed);
+    const auto pair = kem::derive_key_pair(seed).unwrap();
     const auto direct = mlkem::keygen_internal<K>(std::span<const std::uint8_t, 64>(seed).template first<32>(),
                                                   std::span<const std::uint8_t, 64>(seed).template last<32>());
     EXPECT_TRUE(pair.public_key == direct.ek);

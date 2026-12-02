@@ -105,7 +105,7 @@ int main()
         seed[i] = d[i];
         seed[32 + i] = z[i];
     }
-    const kem::key_pair pair = kem::derive_key_pair(seed);
+    const kem::key_pair pair = kem::derive_key_pair(seed).unwrap();   // result<kem::key_pair, errc>
     auto made = kem::encapsulate_derand(pair.public_key, m);             // result<kem::encapsulation, errc>
     auto opened = kem::decapsulate(pair.secret_key, made.unwrap().ciphertext);
     const auto public_bytes = kem::public_key_bytes(pair.public_key);    // std::array<std::uint8_t, 1184>
