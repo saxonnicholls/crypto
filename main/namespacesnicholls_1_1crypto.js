@@ -71,7 +71,12 @@ var namespacesnicholls_1_1crypto =
       [ "invalid_witness_program", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ac20ddc41cc208191634e2ec6163e53cc", null ],
       [ "authentication_failed", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a047ef5b1ba6d5dcc4dbee37c075a2088", null ],
       [ "signing_fault", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a293a80a07f18f02b7c97c0ba6c8f1c39", null ],
-      [ "invalid_version", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a103c1f5e20e6ad3406ae2dd0f885aab3", null ]
+      [ "invalid_version", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a103c1f5e20e6ad3406ae2dd0f885aab3", null ],
+      [ "invalid_threshold", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625aba43097465321b7e2c62b31e5afbb7a0", null ],
+      [ "invalid_share", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a1ad1f4e0eca2b60a36a2e73be23c25d3", null ],
+      [ "inconsistent_shares", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad8b055e99e130702c02a1ab87531fa8a", null ],
+      [ "random_failed", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a09751c59029dac013e26c11dd7e30a85", null ],
+      [ "invalid_tweak", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f", null ]
     ] ],
     [ "secure_wipe", "namespacesnicholls_1_1crypto.html#a1ca93c7d6a42579f7ef5cd91bde65f3d", null ],
     [ "secure_wipe", "namespacesnicholls_1_1crypto.html#a753cb859a11f7816769a5eb9c1da8631", null ],

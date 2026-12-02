@@ -55,7 +55,11 @@ var annotated_dup =
           [ "scalar", "classsnicholls_1_1crypto_1_1secp256k1_1_1scalar.html", "classsnicholls_1_1crypto_1_1secp256k1_1_1scalar" ],
           [ "schnorr_signature", "structsnicholls_1_1crypto_1_1secp256k1_1_1schnorr__signature.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1schnorr__signature" ],
           [ "signature", "structsnicholls_1_1crypto_1_1secp256k1_1_1signature.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1signature" ],
+          [ "taproot_output", "structsnicholls_1_1crypto_1_1secp256k1_1_1taproot__output.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1taproot__output" ],
           [ "xonly_public_key", "structsnicholls_1_1crypto_1_1secp256k1_1_1xonly__public__key.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1xonly__public__key" ]
+        ] ],
+        [ "shamir", null, [
+          [ "share", "classsnicholls_1_1crypto_1_1shamir_1_1share.html", "classsnicholls_1_1crypto_1_1shamir_1_1share" ]
         ] ],
         [ "x25519", "namespacesnicholls_1_1crypto_1_1x25519.html", [
           [ "public_key", "structsnicholls_1_1crypto_1_1x25519_1_1public__key.html", "structsnicholls_1_1crypto_1_1x25519_1_1public__key" ]

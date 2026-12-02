@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['x_0',['x',['../structsnicholls_1_1crypto_1_1secp256k1_1_1affine__point.html#a7e05c40c3e2c2b47a1bbdfb5dd7fca7b',1,'snicholls::crypto::secp256k1::affine_point']]],
+  ['x_0',['x',['../structsnicholls_1_1crypto_1_1secp256k1_1_1affine__point.html#a7e05c40c3e2c2b47a1bbdfb5dd7fca7b',1,'snicholls::crypto::secp256k1::affine_point::x'],['../classsnicholls_1_1crypto_1_1shamir_1_1share.html#a3e79b9c7a22e5e37ff3b44e8c7057294',1,'snicholls::crypto::shamir::share::x()']]],
   ['x25519_2ehpp_1',['x25519.hpp',['../x25519_8hpp.html',1,'']]],
   ['xchacha20_5fpoly1305_5fopen_2',['xchacha20_poly1305_open',['../group__aead.html#gab406f1f01f58690a153ce7a76fa9c8f3',1,'snicholls::crypto::aead']]],
   ['xchacha20_5fpoly1305_5fseal_3',['xchacha20_poly1305_seal',['../group__aead.html#ga2a49dda18145fba0f7acbb596bfccdfd',1,'snicholls::crypto::aead']]],

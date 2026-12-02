@@ -8,6 +8,8 @@ var derived_8hpp =
     [ "snicholls::crypto::address::p2pkh_address_at", "group__address.html#ga16a5c6b040ca3afd576a1fbc74c9f355", null ],
     [ "snicholls::crypto::address::p2sh_p2wpkh_address_at", "group__address.html#ga2439dea86b7a07c5248e4cc69e382e1c", null ],
     [ "snicholls::crypto::address::p2sh_p2wpkh_address_at", "group__address.html#ga890aff20d886a0096a8fe5e846800537", null ],
+    [ "snicholls::crypto::address::p2tr_address_at", "group__address.html#ga616e07815507101f182c26f2c894e2bc", null ],
+    [ "snicholls::crypto::address::p2tr_address_at", "group__address.html#gaaa7e7e7ba0dd83e8a1d6f43c1206e200", null ],
     [ "snicholls::crypto::address::p2wpkh_address_at", "group__address.html#gaa683e68565d41778f7df989fa1bc90ad", null ],
     [ "snicholls::crypto::address::p2wpkh_address_at", "group__address.html#gaa21339f271618ec4da68592c5c27de53", null ],
     [ "snicholls::crypto::address::tron_address_at", "group__address.html#ga891f557b918bf1ae78a6c31d85a71485", null ],

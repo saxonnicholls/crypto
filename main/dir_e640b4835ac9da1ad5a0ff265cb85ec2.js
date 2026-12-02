@@ -10,6 +10,7 @@ var dir_e640b4835ac9da1ad5a0ff265cb85ec2 =
     [ "p384", "dir_4e789caf2f99f7b493fb40a6c3bcfa58.html", "dir_4e789caf2f99f7b493fb40a6c3bcfa58" ],
     [ "rsa", "dir_c29bb2ec8c85a2565e5daf2ba5d43a77.html", "dir_c29bb2ec8c85a2565e5daf2ba5d43a77" ],
     [ "secp256k1", "dir_afc772d580e723965230b12d50aaca5d.html", "dir_afc772d580e723965230b12d50aaca5d" ],
+    [ "sharing", "dir_9f5578a7901d714f1b804abc6ccd1d4a.html", "dir_9f5578a7901d714f1b804abc6ccd1d4a" ],
     [ "constant_time.hpp", "constant__time_8hpp.html", "constant__time_8hpp" ],
     [ "crypto.hpp", "crypto_8hpp.html", null ],
     [ "error.hpp", "error_8hpp.html", "error_8hpp" ],

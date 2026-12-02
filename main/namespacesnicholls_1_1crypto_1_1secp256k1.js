@@ -10,7 +10,9 @@ var namespacesnicholls_1_1crypto_1_1secp256k1 =
     [ "scalar", "classsnicholls_1_1crypto_1_1secp256k1_1_1scalar.html", "classsnicholls_1_1crypto_1_1secp256k1_1_1scalar" ],
     [ "schnorr_signature", "structsnicholls_1_1crypto_1_1secp256k1_1_1schnorr__signature.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1schnorr__signature" ],
     [ "signature", "structsnicholls_1_1crypto_1_1secp256k1_1_1signature.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1signature" ],
+    [ "taproot_output", "structsnicholls_1_1crypto_1_1secp256k1_1_1taproot__output.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1taproot__output" ],
     [ "xonly_public_key", "structsnicholls_1_1crypto_1_1secp256k1_1_1xonly__public__key.html", "structsnicholls_1_1crypto_1_1secp256k1_1_1xonly__public__key" ],
+    [ "taproot_hash", "group__secp256k1.html#ga3156d1e1b0133088703e27f5ad2c87ce", null ],
     [ "high_s", "group__secp256k1.html#ga6726eb06ac57cdc0f6062064d0f82b9d", [
       [ "accept", "group__secp256k1.html#gga6726eb06ac57cdc0f6062064d0f82b9da4abe77c201ff11663ccdf52fd6ecea86", null ],
       [ "reject", "group__secp256k1.html#gga6726eb06ac57cdc0f6062064d0f82b9da6bfaf02d9f3b165809fb7f056665a6bd", null ]
@@ -22,6 +24,16 @@ var namespacesnicholls_1_1crypto_1_1secp256k1 =
     [ "schnorr_sign", "group__secp256k1.html#ga459220e25262dfc225fd94a971a76cea", null ],
     [ "schnorr_verify", "group__secp256k1.html#gad2706d6435b6f23b42a3f4dac1ba7b99", null ],
     [ "sign", "group__secp256k1.html#ga93bb6c5b39a379bb1fcdfeab35fe0f28", null ],
+    [ "tapbranch_hash", "group__secp256k1.html#ga0480b3fff6ba5a8f65b463e234e40f68", null ],
+    [ "tapleaf_hash", "group__secp256k1.html#ga8f797d3a238fcc0d074a90c44e43560f", null ],
+    [ "taproot_merkle_root", "group__secp256k1.html#ga4c010340f1974fc695639e945112c224", null ],
+    [ "taproot_output_key", "group__secp256k1.html#ga8f951ce4b76deddc691ad032f294c793", null ],
+    [ "taproot_output_key", "group__secp256k1.html#ga596c19e8766ecd9716849bf21a333d00", null ],
+    [ "taproot_tweak", "group__secp256k1.html#gaafb8c6d48f5c7ee6dd4d22e11e8ed1c8", null ],
+    [ "taproot_tweak", "group__secp256k1.html#gad4aae997eb798538ea17cd8fb64c22d7", null ],
+    [ "taproot_tweaked_key", "group__secp256k1.html#gab17b7e45753a7598c39f846cb3b5449b", null ],
+    [ "taproot_tweaked_key", "group__secp256k1.html#ga43c46ad1a5babe50a1e8bb0fd2f1c6cd", null ],
     [ "verify", "group__secp256k1.html#ga2fb234278df3f9dc2e72bd900e33b5da", null ],
-    [ "xonly_public_key_of", "group__secp256k1.html#ga87b583811640ab2bcfd13dcd3ed03418", null ]
+    [ "xonly_public_key_of", "group__secp256k1.html#ga87b583811640ab2bcfd13dcd3ed03418", null ],
+    [ "tapscript_leaf_version", "group__secp256k1.html#gad71e571095c227efb1bd60117c699e67", null ]
 ];

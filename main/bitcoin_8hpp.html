@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.6.3</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.7.0</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('bitcoin_8hpp.h
 </div><!--header-->
 <div class="contents">
 
-<p>Bitcoin's single-key addresses (P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys.  
+<p>Bitcoin's single-key addresses (P2TR, P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;snicholls/core/result.hpp&gt;</code><br />
 <code>#include &lt;<a class="el" href="base58check_8hpp_source.html">snicholls/crypto/address/base58check.hpp</a>&gt;</code><br />
@@ -122,6 +122,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('bitcoin_8hpp.h
 <code>#include &lt;snicholls/crypto/detail/hashes.hpp&gt;</code><br />
 <code>#include &lt;<a class="el" href="error_8hpp_source.html">snicholls/crypto/error.hpp</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="keys_8hpp_source.html">snicholls/crypto/secp256k1/keys.hpp</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="taproot_8hpp_source.html">snicholls/crypto/secp256k1/taproot.hpp</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="secret_8hpp_source.html">snicholls/crypto/secret.hpp</a>&gt;</code><br />
 <code>#include &lt;array&gt;</code><br />
 <code>#include &lt;cstddef&gt;</code><br />
@@ -157,6 +158,10 @@ Functions</h2></td></tr>
 <tr class="memdesc:ga802eb171f4ebb6f2f76850cc755977ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">HASH160 of a public key's compressed form: the witness program of P2WPKH, the hash of P2PKH.  <br /></td></tr>
 <tr class="memitem:ga914dcf471efc30a80deb0ff6624e8542" id="r_ga914dcf471efc30a80deb0ff6624e8542"><td class="memItemLeft">constexpr result&lt; <a class="el" href="group__address.html#ga54040fd734211346aeae7c79d2a7befd">bech32_text</a>&lt;&gt;, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="group__address.html#ga914dcf471efc30a80deb0ff6624e8542">snicholls::crypto::address::p2wpkh_address</a> (const <a class="el" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html">secp256k1::public_key</a> &amp;key, const <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html">bitcoin_network</a> &amp;network=<a class="el" href="group__address.html#ga773368a394b6ba0b44da0edeec1182e7">bitcoin_mainnet</a>) noexcept</td></tr>
 <tr class="memdesc:ga914dcf471efc30a80deb0ff6624e8542"><td class="mdescLeft">&#160;</td><td class="mdescRight">The native segwit address of a key (P2WPKH, <span class="tt">bc1q...</span>). Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:ga6b33cfc91d3ba095e081e8aef8a16a7d" id="r_ga6b33cfc91d3ba095e081e8aef8a16a7d"><td class="memItemLeft">constexpr result&lt; <a class="el" href="group__address.html#ga54040fd734211346aeae7c79d2a7befd">bech32_text</a>&lt;&gt;, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="group__address.html#ga6b33cfc91d3ba095e081e8aef8a16a7d">snicholls::crypto::address::p2tr_output_address</a> (const <a class="el" href="structsnicholls_1_1crypto_1_1secp256k1_1_1xonly__public__key.html">secp256k1::xonly_public_key</a> &amp;output_key, const <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html">bitcoin_network</a> &amp;network=<a class="el" href="group__address.html#ga773368a394b6ba0b44da0edeec1182e7">bitcoin_mainnet</a>) noexcept</td></tr>
+<tr class="memdesc:ga6b33cfc91d3ba095e081e8aef8a16a7d"><td class="mdescLeft">&#160;</td><td class="mdescRight">The taproot address of an output key (P2TR, <span class="tt">bc1p...</span>). Variable time; public data only.  <br /></td></tr>
+<tr class="memitem:ga6225e727a510b8ff3a6fe2055bd59e26" id="r_ga6225e727a510b8ff3a6fe2055bd59e26"><td class="memItemLeft">constexpr result&lt; <a class="el" href="group__address.html#ga54040fd734211346aeae7c79d2a7befd">bech32_text</a>&lt;&gt;, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="group__address.html#ga6225e727a510b8ff3a6fe2055bd59e26">snicholls::crypto::address::p2tr_address</a> (const <a class="el" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html">secp256k1::public_key</a> &amp;key, const <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html">bitcoin_network</a> &amp;network=<a class="el" href="group__address.html#ga773368a394b6ba0b44da0edeec1182e7">bitcoin_mainnet</a>) noexcept</td></tr>
+<tr class="memdesc:ga6225e727a510b8ff3a6fe2055bd59e26"><td class="mdescLeft">&#160;</td><td class="mdescRight">The taproot address of a key with no script tree (BIP-86, <span class="tt">bc1p...</span>). Variable time; public data only.  <br /></td></tr>
 <tr class="memitem:ga1a83fd063024bbc01442eac3b179c7f6" id="r_ga1a83fd063024bbc01442eac3b179c7f6"><td class="memItemLeft">constexpr <a class="el" href="group__address.html#ga29b8ad91307f2ecab0384dac7c6c2d1b">base58check_text</a>&lt; 21 &gt;&#160;</td><td class="memItemRight"><a class="el" href="group__address.html#ga1a83fd063024bbc01442eac3b179c7f6">snicholls::crypto::address::p2pkh_address</a> (const <a class="el" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html">secp256k1::public_key</a> &amp;key, const <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html">bitcoin_network</a> &amp;network=<a class="el" href="group__address.html#ga773368a394b6ba0b44da0edeec1182e7">bitcoin_mainnet</a>) noexcept</td></tr>
 <tr class="memdesc:ga1a83fd063024bbc01442eac3b179c7f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">The legacy address of a key (P2PKH, <span class="tt">1...</span>). Variable time; public data only.  <br /></td></tr>
 <tr class="memitem:gaa30f5c01150170e1e0d84ccf7fa9354e" id="r_gaa30f5c01150170e1e0d84ccf7fa9354e"><td class="memItemLeft">constexpr <a class="el" href="group__address.html#ga29b8ad91307f2ecab0384dac7c6c2d1b">base58check_text</a>&lt; 21 &gt;&#160;</td><td class="memItemRight"><a class="el" href="group__address.html#gaa30f5c01150170e1e0d84ccf7fa9354e">snicholls::crypto::address::p2sh_p2wpkh_address</a> (const <a class="el" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html">secp256k1::public_key</a> &amp;key, const <a class="el" href="structsnicholls_1_1crypto_1_1address_1_1bitcoin__network.html">bitcoin_network</a> &amp;network=<a class="el" href="group__address.html#ga773368a394b6ba0b44da0edeec1182e7">bitcoin_mainnet</a>) noexcept</td></tr>
@@ -176,17 +181,19 @@ Variables</h2></td></tr>
 <tr class="memdesc:gafa519202bd7b7419577285d41f976658"><td class="mdescLeft">&#160;</td><td class="mdescRight">A local regression-test network.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Bitcoin's single-key addresses (P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys. </p>
+<div class="textblock"><p>Bitcoin's single-key addresses (P2TR, P2WPKH, P2SH-P2WPKH, P2PKH) and Wallet Import Format keys. </p>
 <dl class="section user"><dt>Overview</dt><dd></dd></dl>
-<p>The addresses a wallet shows for one secp256k1 key, each over HASH160 of the compressed public key:</p>
+<p>The addresses a wallet shows for one secp256k1 key: taproot's is of the key tweaked (BIP-341), the others are over HASH160 of the compressed public key.</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Function  </th><th class="markdownTableHeadNone">Standard  </th><th class="markdownTableHeadNone">Path  </th><th class="markdownTableHeadNone">Text  </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">p2wpkh_address</span>  </td><td class="markdownTableBodyNone">BIP-141, BIP-173  </td><td class="markdownTableBodyNone">BIP-84, <span class="tt">m/84'/0'/0'/0/0</span>  </td><td class="markdownTableBodyNone"><span class="tt">bc1q...</span>, native segwit  </td></tr>
+<td class="markdownTableBodyNone"><span class="tt">p2tr_address</span>  </td><td class="markdownTableBodyNone">BIP-341, BIP-350  </td><td class="markdownTableBodyNone">BIP-86, <span class="tt">m/86'/0'/0'/0/0</span>  </td><td class="markdownTableBodyNone"><span class="tt">bc1p...</span>, taproot  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">p2sh_p2wpkh_address</span>  </td><td class="markdownTableBodyNone">BIP-141, BIP-16  </td><td class="markdownTableBodyNone">BIP-49, <span class="tt">m/49'/0'/0'/0/0</span>  </td><td class="markdownTableBodyNone"><span class="tt">3...</span>, segwit nested in P2SH  </td></tr>
+<td class="markdownTableBodyNone"><span class="tt">p2wpkh_address</span>  </td><td class="markdownTableBodyNone">BIP-141, BIP-173  </td><td class="markdownTableBodyNone">BIP-84, <span class="tt">m/84'/0'/0'/0/0</span>  </td><td class="markdownTableBodyNone"><span class="tt">bc1q...</span>, native segwit  </td></tr>
 <tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">p2sh_p2wpkh_address</span>  </td><td class="markdownTableBodyNone">BIP-141, BIP-16  </td><td class="markdownTableBodyNone">BIP-49, <span class="tt">m/49'/0'/0'/0/0</span>  </td><td class="markdownTableBodyNone"><span class="tt">3...</span>, segwit nested in P2SH  </td></tr>
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><span class="tt">p2pkh_address</span>  </td><td class="markdownTableBodyNone">the original  </td><td class="markdownTableBodyNone">BIP-44, <span class="tt">m/44'/0'/0'/0/0</span>  </td><td class="markdownTableBodyNone"><span class="tt">1...</span>, legacy  </td></tr>
 </table>
 <p>and the private key as other wallets import it: <span class="tt">wif_encode</span> / <span class="tt">wif_decode</span>, base58check of the network's version byte, the 32 bytes and, for a key whose public key is used compressed, 0x01.</p>
@@ -198,7 +205,7 @@ Variables</h2></td></tr>
 <li>Group: <a class="el" href="group__address.html" title="Addresses">Addresses</a>.</li>
 </ul>
 <dl class="section user"><dt>Implementations and variants</dt><dd></dd></dl>
-<p>One. Taproot (BIP-86, <span class="tt">bc1p...</span>) is not here: its address is of a tweaked key, which needs BIP-341's tagged hash and an x-only point addition, and signing for it is BIP-340's. <span class="tt">segwit_encode(hrp, 1, x_only_key)</span> writes the text of a key already tweaked.</p>
+<p>One. <span class="tt">p2tr_address</span> takes a wallet's key as the internal key and tweaks it with no script tree, as BIP-86 says; <span class="tt">p2tr_output_address</span> writes the text of an output key already made (<span class="tt"><a class="el" href="taproot_8hpp.html" title="BIP-341 taproot keys: the tweak that commits a key to a script tree, the output key and the private k...">secp256k1/taproot.hpp</a></span>), for a key that commits to scripts. Signing for either is BIP-340's, with <span class="tt">taproot_tweaked_key</span>.</p>
 <dl class="section user"><dt>Guarantees and contracts</dt><dd></dd></dl>
 <ul>
 <li><span class="tt">constexpr</span>, <span class="tt">noexcept</span>, no allocation.</li>
@@ -207,7 +214,7 @@ Variables</h2></td></tr>
 <li><span class="tt">wif_decode</span> is strict: the version byte must be the network's, the payload 33 bytes (uncompressed) or 34 bytes ending 0x01 (compressed), and the key in range.</li>
 </ul>
 <dl class="section user"><dt>Errors</dt><dd></dd></dl>
-<p>base58check's and bech32's; <span class="tt">errc::invalid_version</span> (another network's version byte), <span class="tt">errc::invalid_length</span> (a payload that is not 33 or 34 bytes), <span class="tt">errc::non_canonical</span> (a compression flag that is not 0x01), <span class="tt">errc::invalid_private_key</span> (zero, or not below the group order), <span class="tt">errc::invalid_hrp</span> (a network whose HRP is not valid bech32).</p>
+<p>base58check's and bech32's; <span class="tt">errc::invalid_version</span> (another network's version byte), <span class="tt">errc::invalid_length</span> (a payload that is not 33 or 34 bytes), <span class="tt">errc::non_canonical</span> (a compression flag that is not 0x01), <span class="tt">errc::invalid_private_key</span> (zero, or not below the group order), <span class="tt">errc::invalid_hrp</span> (a network whose HRP is not valid bech32), <span class="tt">errc::invalid_tweak</span> (<span class="tt">p2tr_address</span>: a key whose tweak gives no output key, probability about 2^-128).</p>
 <dl class="section user"><dt>Examples</dt><dd></dd></dl>
 <div class="fragment"><div class="line">    <span class="keyword">namespace </span>address = <a class="code hl_namespace" href="namespacesnicholls_1_1crypto_1_1address.html">snicholls::crypto::address</a>;</div>
 <div class="line">    <span class="keyword">namespace </span>secp256k1 = <a class="code hl_namespace" href="namespacesnicholls_1_1crypto_1_1secp256k1.html">snicholls::crypto::secp256k1</a>;</div>
@@ -227,11 +234,12 @@ Variables</h2></td></tr>
 </div><!-- fragment --><dl class="section user"><dt>Performance</dt><dd></dd></dl>
 <p>A HASH160 and one encoding: two to three microseconds (<span class="tt">benchmarks/address/base58_benchmark.cpp</span>, <span class="tt">bech32_benchmark.cpp</span>).</p>
 <dl class="section user"><dt>Tests and demos</dt><dd></dd></dl>
-<p><span class="tt">tests/address/bitcoin_test.cpp</span>: BIP-173's P2WPKH example, BIP-84's and BIP-49's test vectors from the mnemonic down (addresses and WIF), private key 1's legacy address and both WIF forms, the round trip, and the refusals (another network, a bad flag, a truncated key). <span class="tt">demos/address/bitcoin_demo.cpp</span>.</p>
+<p><span class="tt">tests/address/bitcoin_test.cpp</span>: BIP-86's taproot vectors, BIP-173's P2WPKH example, BIP-84's and BIP-49's test vectors from the mnemonic down (addresses and WIF), private key 1's legacy address and both WIF forms, the round trip, and the refusals (another network, a bad flag, a truncated key). <span class="tt">demos/address/bitcoin_demo.cpp</span>.</p>
 <dl class="section user"><dt>Dependencies</dt><dd></dd></dl>
-<p><span class="tt"><a class="el" href="base58check_8hpp.html" title="Base58check: base58 of a payload and the first four bytes of its double SHA-256.">address/base58check.hpp</a></span>, <span class="tt"><a class="el" href="bech32_8hpp.html" title="Bech32 (BIP-173), bech32m (BIP-350), 8-to-5-bit regrouping, and segwit addresses.">address/bech32.hpp</a></span>, <span class="tt"><a class="el" href="keys_8hpp.html" title="secp256k1::private_key and secp256k1::public_key: validated keys, SEC1 encodings, constant-time deriv...">secp256k1/keys.hpp</a></span>.</p>
+<p><span class="tt"><a class="el" href="base58check_8hpp.html" title="Base58check: base58 of a payload and the first four bytes of its double SHA-256.">address/base58check.hpp</a></span>, <span class="tt"><a class="el" href="bech32_8hpp.html" title="Bech32 (BIP-173), bech32m (BIP-350), 8-to-5-bit regrouping, and segwit addresses.">address/bech32.hpp</a></span>, <span class="tt"><a class="el" href="keys_8hpp.html" title="secp256k1::private_key and secp256k1::public_key: validated keys, SEC1 encodings, constant-time deriv...">secp256k1/keys.hpp</a></span>, <span class="tt"><a class="el" href="taproot_8hpp.html" title="BIP-341 taproot keys: the tweak that commits a key to a script tree, the output key and the private k...">secp256k1/taproot.hpp</a></span>.</p>
 <dl class="section user"><dt>Known issues and gotchas</dt><dd></dd></dl>
 <ul>
+<li>A taproot address is not of the key itself: the private key that spends from <span class="tt">p2tr_address(key)</span> is <span class="tt">taproot_tweaked_key</span> of the wallet's key.</li>
 <li>A WIF key says whether its public key is compressed, and the two forms have different addresses. Every address here is of the compressed key; segwit forbids the uncompressed one.</li>
 <li>testnet and regtest share base58 version bytes and differ only in the bech32 HRP (<span class="tt">tb</span> / <span class="tt">bcrt</span>).</li>
 </ul>
