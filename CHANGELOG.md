@@ -1,5 +1,71 @@
 # Changelog
 
+## Unreleased
+
+Post-quantum cryptography: key encapsulation, signatures and hybrid public-key encryption. Additive: nine new areas
+and two new `errc` values. No post-quantum scheme is meant to be used alone: `kem/xwing.hpp` and
+`composite/mldsa65_ed25519.hpp` pair each with a classical one, so that breaking either is not enough. `hqc/` and
+`fndsa/` follow specifications that are not yet standards and will change with them.
+
+### Key encapsulation
+
+- `mlkem/ml_kem.hpp`: ML-KEM-512, ML-KEM-768 and ML-KEM-1024 (FIPS 203), one code parameterised by the rank.
+  `keygen_internal<K>(d, z)`, `encaps_internal(ek, m)` and `decaps(dk, c)` are the standard's internal functions;
+  `generate_key<K>(random)` and `encapsulate(ek, random)` draw from core's `random_source`. Keys are made only by
+  key generation or by `from_bytes`, which makes FIPS 203's checks (lengths, the modulus check of an
+  encapsulation key, the hash check of a decapsulation key). Constant time: no division by q on a secret,
+  implicit rejection chosen by a mask. `constexpr` throughout.
+- `kem/xwing.hpp`: X-Wing, the hybrid of X25519 and ML-KEM-768, as draft-connolly-cfrg-xwing-kem-11 has it: a
+  32-byte seed as the decapsulation key, an expanded key for repeated decapsulation, HPKE's DeriveKeyPair and the
+  KEM identifier the draft requests (0x647a).
+- `kem/kem.hpp`: `kem_like`, what a key-encapsulation mechanism is to generic code, modelled by `ml_kem_512`,
+  `ml_kem_768`, `ml_kem_1024` and `x_wing`; `kem/kem_conformance.hpp`: `check_kem`, its conformance kit.
+- `hqc/hqc.hpp`: HQC-KEM (HQC-1, HQC-3 as default, HQC-5), the code-based hedge beside the lattices, as the HQC
+  specification 5.1 (2026-11-09) and its reference release v5.1.0 define it; constant time; all 300 reference
+  known-answer tests reproduced. Experimental: no FIPS exists yet, and it will change if the standard differs.
+
+### Hybrid public-key encryption
+
+- `hpke/kem.hpp`, `hpke/hpke.hpp`: HPKE (RFC 9180). DHKEM(X25519, HKDF-SHA256), DHKEM(P-256, HKDF-SHA256) and
+  X-Wing (`xwing_kem`); HKDF-SHA256 and HKDF-SHA512; AES-128-GCM, AES-256-GCM, ChaCha20Poly1305 and the export-only
+  AEAD; the Base, PSK, Auth and AuthPSK modes: sender and recipient contexts (`seal`, `open`, `export_secret`) and
+  the single-shot forms, deterministic in a seed or drawing from a `random_source`. The KEM is a concept
+  (`hpke::kem_like`, `hpke::authenticated_kem_like`), so the Auth modes exist only where the KEM authenticates:
+  over X-Wing a suite has Base and PSK. All 64 of RFC 9180's vectors for the DHKEM suites pass. An exporter
+  context is at most 1,024 bytes.
+- `error.hpp`: `errc::invalid_psk`, `errc::message_limit_reached`.
+
+### Signatures
+
+- `mldsa/ml_dsa.hpp`: ML-DSA-44, ML-DSA-65 and ML-DSA-87 (FIPS 204): `keygen_internal`, `sign_internal`,
+  `verify_internal`; external mu (`sign_mu`, `verify_mu`, the three message-representative functions); pure ML-DSA
+  with a context (`sign`, `sign_deterministic`, `verify`); HashML-DSA with the standard's twelve pre-hash functions
+  (`hash_sign`, `hash_verify`); hedged through core's `random_source`, or deterministic. The private key at rest is
+  the 32-byte seed; an expanded key is checked when read. Constant time in the key; what is revealed is listed in
+  the header.
+- `composite/mldsa65_ed25519.hpp`: `id-MLDSA65-Ed25519-SHA512` of RFC 10073: ML-DSA-65 with Ed25519, valid only
+  when both verify, both always evaluated.
+- `slhdsa/slh_dsa.hpp`: SLH-DSA (FIPS 205), the stateless hash-based signature, all twelve parameter sets (SHA2 and
+  SHAKE; 128, 192, 256; s and f). Key generation from seeds or a `random_source`; the internal, pure (context
+  string) and pre-hash (HashSLH-DSA, twelve functions) interfaces; hedged and deterministic signing; verification.
+  Constant time in SK.seed and SK.prf; signatures written into the caller's buffer; every signature verified
+  before it is released (`errc::signing_fault`).
+- `lms/lms.hpp`: LMS and HSS (RFC 8554, NIST SP 800-208, RFC 9858) verification for every SHA-256, SHA-256/192,
+  SHAKE256/256 and SHAKE256/192 parameter set, one to eight HSS levels, strictly parsed. Signing is stateful and is
+  deliberately not provided.
+- `fndsa/fn_dsa.hpp`: FN-DSA (Falcon) verification for Falcon-512 and Falcon-1024 as the Falcon specification 1.2
+  (round 3): integer-only, strict decoding, the three signature encodings and the NIST API's signed message. No
+  signing. Experimental: no FIPS 206 draft exists, and a FIPS 206 signature is not expected to verify.
+
+### Shared
+
+- `detail/hashes.hpp`: core's SHA-3 and SHAKE behind the library's wiping adapters (`sha3_256`, `sha3_384`,
+  `sha3_512`, `shake128`, `shake256`).
+- Tests: NIST's ACVP vectors for ML-KEM, ML-DSA, SLH-DSA and LMS; Wycheproof's ML-KEM and ML-DSA files; C2SP CCTV's
+  unlucky vectors and the Go standard library's accumulated vectors for ML-KEM; RFC 9180, RFC 8554, RFC 9858 and
+  RFC 10073's own vectors; X-Wing's draft vectors; the HQC and Falcon reference known-answer tests. Each fixture's
+  source and SHA-256 is in `tests/fixtures/README.md`. Every secret path is in the Valgrind secret-marking check.
+
 ## 0.7.0 (2026-12-03)
 
 Taproot keys and addresses, and Shamir's secret sharing. Additive: a new header in `secp256k1/`, a new area,

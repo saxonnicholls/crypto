@@ -89,7 +89,14 @@ Valgrind secret-marking check and the timing test) and its limits are in README.
   `ecdsa`, `ecdh`; `snicholls::crypto::p256`), `p384/` (`field`, `scalar`, `point`, `ecdsa` verification only,
   `ecdh`; `snicholls::crypto::p384`; the NIST curves share `detail/mont.hpp`, `detail/mont_residue.hpp` and
   `detail/weierstrass_a3.hpp`), `jose/` (`ecdh_es`; `snicholls::crypto::jose`), `aead/` (`chacha20_poly1305`, `aes128_gcm`, `aes256_gcm`,
-  `aes_key_wrap`; `snicholls::crypto::aead`), `sharing/` (`shamir`; `snicholls::crypto::shamir`). HKDF is core's
+  `aes_key_wrap`; `snicholls::crypto::aead`), `sharing/` (`shamir`; `snicholls::crypto::shamir`), `mlkem/` (`ml_kem`: ML-KEM-512, -768 and -1024;
+  `snicholls::crypto::mlkem`), `kem/` (`kem`: the `kem_like` concept, and `kem_conformance`, both in `snicholls::crypto`;
+  `xwing`; `snicholls::crypto::xwing`), `hpke/` (`kem`: the KEM concept HPKE takes, DHKEM on X25519 and P-256, X-Wing;
+  `hpke`: RFC 9180's suites, contexts and modes; `snicholls::crypto::hpke`), `mldsa/` (`ml_dsa`: ML-DSA-44, -65 and -87;
+  `snicholls::crypto::mldsa`), `composite/` (`mldsa65_ed25519`: RFC 10073; `snicholls::crypto::composite::mldsa65_ed25519`),
+  `slhdsa/` (`slh_dsa`; `snicholls::crypto::slhdsa`), `lms/` (`lms`, verification only; `snicholls::crypto::lms`), `hqc/`
+  (`hqc`: HQC-KEM, specification 5.1; `snicholls::crypto::hqc`), `fndsa/` (`fn_dsa`: Falcon 1.2 verification only;
+  `snicholls::crypto::fndsa`). HKDF is core's
   (`hash/kdf.hpp`); ciphers holding keys are crypto's (agreed with core, 24 Nov).
 - `detail/` holds internals (`snicholls::crypto::detail` and `<area>::detail`): tested, not demonstrated, not
   documented by Doxygen. `detail/hashes.hpp` adapts core's hashes: see "Waiting on other libraries".
