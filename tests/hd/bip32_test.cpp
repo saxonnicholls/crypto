@@ -11,6 +11,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstdint>
+#include <string_view>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -36,6 +39,17 @@ extended_private_key master(const std::string& seed_hex)
 static_assert(!std::is_copy_constructible_v<extended_private_key>);
 static_assert(std::is_nothrow_move_constructible_v<extended_private_key>);
 static_assert(std::is_trivially_copyable_v<extended_key_text>);   // so secure_wipe can clear an xprv's text
+
+// The whole derivation in a constant expression, from the seed: BIP-32's test vector 1 at m/0'/1, as the xpub the
+// BIP prints. A function that is declared constexpr and cannot be evaluated at compile time would fail here
+static_assert([] {
+    constexpr std::array<std::uint8_t, 16> seed{0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f};
+    const auto key = extended_private_key::from_seed(seed).unwrap_unchecked().derive(derivation_path::parse("m/0'/1").unwrap_unchecked()).unwrap_unchecked();
+    const extended_key_text text = key.public_key().to_text();
+    return std::string_view(text.data(), text.size()) ==
+           "xpub6ASuArnXKPbfEwhqN6e3mwBcDTgzisQN1wXN9BJcM47sSikHjJf3UFHKkNAWbWMiGj7Wf5uMash7SyYq527Hqck2AxYysAA7xmALppuCkwQ";
+}());
+static_assert(extended_private_key::from_seed(std::array<std::uint8_t, 15>{}).unwrap_err() == errc::invalid_seed);
 
 TEST(CryptoHdBip32, OfficialVectorsOneToFour)
 {

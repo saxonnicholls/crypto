@@ -47,6 +47,17 @@ inline std::span<const std::uint8_t> text_bytes(std::string_view s) noexcept
     return {reinterpret_cast<const std::uint8_t*>(s.data()), s.size()};
 }
 
+// A string literal's characters as bytes, without its terminator, in a constant expression too: the keys BIP-32 and
+// SLIP-10 give HMAC ("Bitcoin seed", "ed25519 seed"). text_bytes cannot be evaluated at compile time
+template <std::size_t N>
+constexpr std::array<std::uint8_t, N - 1> literal_bytes(const char (&text)[N]) noexcept
+{
+    std::array<std::uint8_t, N - 1> out{};
+    for (std::size_t i = 0; i + 1 < N; ++i)
+        out[i] = static_cast<std::uint8_t>(text[i]);
+    return out;
+}
+
 // A core digest as bytes; the digest is wiped
 template <std::size_t N>
 constexpr std::array<std::uint8_t, N> to_array(snicholls::digest<N>& d) noexcept

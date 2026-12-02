@@ -84,7 +84,8 @@ public:
     {
         if (seed.size() < 16 || seed.size() > 64)
             return err(errc::invalid_seed);
-        return ok(from_hmac(crypto::detail::hmac_sha512::mac(crypto::detail::text_bytes("ed25519 seed"), seed), 0, {}, 0));
+        constexpr auto hmac_key = crypto::detail::literal_bytes("ed25519 seed");
+        return ok(from_hmac(crypto::detail::hmac_sha512::mac(hmac_key, seed), 0, {}, 0));
     }
 
     slip10_ed25519_key(const slip10_ed25519_key&) = delete;

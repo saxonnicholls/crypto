@@ -7,6 +7,10 @@ Bitcoin's addresses of an extended public key's child, beside Ethereum's and TRO
 - `address/derived.hpp`: `p2wpkh_address_at` (BIP-84, `bc1q...`), `p2sh_p2wpkh_address_at` (BIP-49, `3...`) and
   `p2pkh_address_at` (BIP-44, `1...`), each taking an `hd::extended_public_key`, a child index or a path of
   non-hardened indices, and a network. `constexpr`, public data only; a hardened index is refused.
+- **Fixed:** `hd::extended_private_key::from_seed` and `hd::slip10_ed25519_key::from_seed` were declared
+  `constexpr` and could not be evaluated in a constant expression (the HMAC key's text was read through a cast).
+  They now can: BIP-32's vector 1 and SLIP-10's Ed25519 vector 1 are `static_assert`s from the seed. Nothing
+  changes at run time. `bip39::to_seed` stays a run-time function, as its 2048 rounds always made it.
 - Tests: BIP-84's own vectors as `static_assert`s from the account `zpub` the BIP prints; every address against
   the private derivation of the same path on three networks; a new oracle fixture, `xpub_bitcoin_addresses.txt`
   (the child key by every BIP-32 oracle, its three addresses on both networks by bitcoinjs).

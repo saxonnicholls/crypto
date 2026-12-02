@@ -289,7 +289,8 @@ public:
     {
         if (seed.size() < 16 || seed.size() > 64)
             return err(errc::invalid_seed);
-        auto i = crypto::detail::hmac_sha512::mac(crypto::detail::text_bytes("Bitcoin seed"), seed);
+        constexpr auto hmac_key = crypto::detail::literal_bytes("Bitcoin seed");
+        auto i = crypto::detail::hmac_sha512::mac(hmac_key, seed);
         auto k = secp256k1::private_key::from_bytes(std::span<const std::uint8_t, 64>(i).first<32>());
         if (!k) {
             secure_wipe(i);

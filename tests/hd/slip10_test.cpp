@@ -21,6 +21,15 @@ using snicholls::crypto::test::to_hex;
 
 static_assert(!std::is_copy_constructible_v<slip10_ed25519_key>);
 
+// The whole derivation in a constant expression, from the seed: SLIP-10's test vector 1 for ed25519 at m/0', as
+// the public key SLIP-10 prints
+static_assert(slip10_ed25519_key::from_seed(snicholls::crypto::test::hex<16>("000102030405060708090a0b0c0d0e0f"))
+                  .unwrap_unchecked()
+                  .derive_child(hardened(0))
+                  .unwrap_unchecked()
+                  .public_key()
+                  .bytes == snicholls::crypto::test::hex<32>("8c8a13df77a28f3445213a0f432fde644acaa215fc72dcdf300d5efaa85d350c"));
+
 TEST(CryptoHdSlip10, Ed25519VectorsOneAndTwo)
 {
     int rows = 0;
