@@ -95,8 +95,9 @@ TEST(CryptoSharingField, IsTheFieldOfAes)
         EXPECT_EQ(sh::detail::multiply(x, 1), x);
         EXPECT_EQ(sh::detail::multiply(x, 0), 0);
         EXPECT_EQ(sh::detail::multiply(x, 2), static_cast<std::uint8_t>((a << 1) ^ ((a & 0x80) ? 0x11b : 0)));   // xtime
-        if (a != 0)
+        if (a != 0) {
             EXPECT_EQ(sh::detail::multiply(x, sh::detail::invert(x)), 1) << a;
+        }
         for (unsigned b = 0; b < 256; b += 7) {
             const auto y = static_cast<std::uint8_t>(b);
             EXPECT_EQ(sh::detail::multiply(x, y), sh::detail::multiply(y, x));

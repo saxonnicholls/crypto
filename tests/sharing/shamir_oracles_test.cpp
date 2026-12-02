@@ -81,8 +81,9 @@ bool replay(std::size_t threshold, const std::vector<std::uint8_t>& secret, cons
                               std::span<const sh::share<N>>(read)}) {
         const auto rebuilt = sh::combine<N>(subset, threshold);
         EXPECT_TRUE(rebuilt);
-        if (rebuilt)
+        if (rebuilt) {
             EXPECT_EQ(std::vector<std::uint8_t>(rebuilt->reveal().begin(), rebuilt->reveal().end()), secret);
+        }
     }
     return true;
 }
