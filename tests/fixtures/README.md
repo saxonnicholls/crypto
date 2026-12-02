@@ -172,6 +172,28 @@ The English word list itself is compiled into `include/snicholls/crypto/bip39/wo
 every BIP-39 implementation). The word lists are part of BIP-39, whose header states `License: MIT`. The CTest
 `generated.bip39_wordlist_is_official` recomputes that SHA-256 from the header's words, offline.
 
+## HQC (`hqc/`)
+
+The known-answer tests of the HQC team's reference implementation, <https://gitlab.com/pqc-hqc/hqc>, release
+`v5.1.0` (commit `06567ccbad10580d78dd7863b15d23f41076d57f`, 2026-10-26), which implements the HQC specification
+version 5.1 (2026-11-09, <https://pqc-hqc.org>); public domain. No NIST standard or ACVP vectors existed for HQC on
+2026-12-03. Converted by `scripts/generate_hqc_fixtures.py --source <checkout>`.
+
+| Fixture | Source file | Source SHA-256 | Tests |
+|---|---|---|---|
+| `hqc/hqc_1_kat.txt` | `kats/ref/hqc-1/PQCkemKAT_32.rsp` (every test; the key and the ciphertext as their SHA-256) | `c3f6ce304a00685e3aa356ef7cd81dbb35d985a1ff7123610bed9582e3638c1e` | 100 |
+| `hqc/hqc_3_kat.txt` | `kats/ref/hqc-3/PQCkemKAT_32.rsp` (the same) | `7dcb2b670d1e108c0d7dc0c88b466c63c121de5ac4f96fd2e868c7040065a4ff` | 100 |
+| `hqc/hqc_5_kat.txt` | `kats/ref/hqc-5/PQCkemKAT_32.rsp` (the same) | `e5066df4ec3dbe012d60a4a66ce5e0c2f1996d11af8a8eb66333f15b51095edb` | 100 |
+| `hqc/hqc_1_rs.txt` | `kats/rs/hqc-1/rs.tv` (Reed-Solomon decodings: the first 25 of each of the 8 scenarios) | `745b727bbbd679649346d41e799bd8d07afd9fab1e955c5a4c8371786b41c2a3` | 200 |
+| `hqc/hqc_3_rs.txt` | `kats/rs/hqc-3/rs.tv` (the same) | `57b316d844a53d47dcdc9ee6e120cbe30d815bec4ac0aa753d8c10d0dcc81f76` | 200 |
+| `hqc/hqc_5_rs.txt` | `kats/rs/hqc-5/rs.tv` (the same) | `c84b656037b87e1d880ddbee6297a06bb23ebcf4a715da738835947c0be07785` | 200 |
+
+The known-answer files give each test's 48-byte seed for the NIST AES-256 counter-mode DRBG of the PQC test harness
+(`lib/nist-rng/rng.c`), from which the reference draws the key's seed, then the message, then the salt. The test
+(`tests/hqc/hqc_test.cpp`) has that generator, for itself only, and reproduces every key, ciphertext and shared
+secret from the seed. The reference's `kats/x86_64/avx256` files are byte for byte the same as `kats/ref`; its
+`intermediates_values` files (one verbose run a set) are not converted.
+
 ## Addresses (`address/`)
 
 Converted by `scripts/generate_address_fixtures.py --source DIR`, which refuses a source whose SHA-256 differs.
