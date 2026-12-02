@@ -68,6 +68,8 @@ add_executable(snicholls_crypto_tests
     rsa/sign_test.cpp
     rsa/rsa_oracles_test.cpp
     secp256k1/ecdsa_test.cpp
+    sharing/shamir_test.cpp
+    sharing/shamir_oracles_test.cpp
     secp256k1/ecdsa_oracles_test.cpp
     secp256k1/field_test.cpp
     secp256k1/keys_test.cpp

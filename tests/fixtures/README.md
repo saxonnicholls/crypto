@@ -150,6 +150,7 @@ The differences found and stated (each in the fixture's header too):
 | BIP-32 | bip32 crate 0.6 | seeds of 16, 32 or 64 bytes only | any length from 16 to 64, as BIP-32 |
 | BIP-32, SLIP-10 | bitcoinjs bip32, ed25519-hd-key | no derivation along the empty path `m` | the master key |
 | Addresses of an xpub's child | ethers, bitcoinjs bip32, the SLIP-10 reference | all refuse a hardened index from a public key; the EIP-55 text is ethers' alone | the same (`errc::hardened_required`) |
+| Shamir's secret sharing | shamir-secret-sharing | writes a share as its bytes, then its number; its own splits are random, so it is asked only to rebuild | a share is its number, then its bytes; the generator reorders, the library does not |
 | Bitcoin addresses of an xpub's child | bitcoinjs for the three addresses on both networks; the child key by every BIP-32 oracle | an extended key's version (xpub, ypub, zpub) does not choose the address: all three kinds are computed for every key | the same: the caller chooses the function |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | reads an even modulus as a key | refuses it (`errc::invalid_public_key`) |
 | RSA SubjectPublicKeyInfo (fuzzing) | OpenSSL 3.0.13 (`d2i_PUBKEY`) | accepts rsaEncryption parameters other than NULL (RFC 3279 requires NULL) | refuses them |

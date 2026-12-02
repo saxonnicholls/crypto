@@ -1218,6 +1218,62 @@ def gen_xpub_addresses(pool, fx):
     fx.append(f)
 
 
+def gf256_mul(a, b):
+    r = 0
+    for _ in range(8):
+        if b & 1:
+            r ^= a
+        a = ((a << 1) ^ 0x11b) if a & 0x80 else a << 1
+        b >>= 1
+    return r & 0xff
+
+
+def gen_shamir(pool, fx):
+    rng = random.Random("shamir v1")
+    f = Fixture("shamir.txt", "Shamir's secret sharing over GF(2^8), the field of AES",
+                "threshold, the secret, the coefficients drawn (threshold - 1 for each byte of the secret, in order), "
+                "the shares (each its number then its bytes, separated by commas)",
+                ["The shares are made here, from the coefficients, with share s at x = s. The oracle is given them in",
+                 "its own layout (the number last, as HashiCorp Vault's shamir package writes a share) and must rebuild",
+                 "the secret from the first threshold of them, from the last threshold of them, and from all of them."])
+    cases = []
+    for length, k, n in [(1, 2, 3), (16, 2, 3), (32, 2, 3), (32, 3, 5), (32, 5, 5), (32, 2, 2), (64, 3, 4), (24, 7, 10),
+                         (32, 16, 20), (8, 2, 255), (8, 255, 255), (33, 4, 9)] + \
+                        [(rng.choice([16, 32, 48, 64]), 0, 0) for _ in range(20)]:
+        if n == 0:
+            n = rng.randrange(2, 12)
+            k = rng.randrange(2, n + 1)
+        secret = rand_bytes(rng, length)
+        coefficients = rand_bytes(rng, length * (k - 1))
+        shares = []
+        for x in range(1, n + 1):
+            y = bytearray()
+            for i in range(length):
+                value = 0
+                for c in reversed([secret[i]] + list(coefficients[i * (k - 1):(i + 1) * (k - 1)])):
+                    value = gf256_mul(value, x) ^ c
+                y.append(value)
+            shares.append((x, bytes(y)))
+        cases.append((k, secret, coefficients, shares))
+    last = lambda x, y: hx(y + bytes([x]))
+    asks = []
+    for k, secret, coefficients, shares in cases:
+        asks += [{"shares": [last(x, y) for x, y in subset]} for subset in (shares[:k], shares[-k:], shares)]
+    answers = pool.ask("shamir_combine", asks)
+    for i, (k, secret, coefficients, shares) in enumerate(cases):
+        libs = None
+        for case, ans in zip(asks[3 * i:3 * i + 3], answers[3 * i:3 * i + 3]):
+            v, l = consensus(pool, f.name, case, ans, lambda lib, a: a["secret"])
+            if not l or v != hx(secret):
+                fail(f.name, {"threshold": k, "secret": hx(secret)}, "the oracle did not rebuild the secret")
+                libs = None
+                break
+            libs = l
+        if libs:
+            f.add([k, hx(secret), hx(coefficients), ",".join(hx(bytes([x]) + y) for x, y in shares)], libs)
+    fx.append(f)
+
+
 def gen_xpub_bitcoin_addresses(pool, fx):
     rng = random.Random("xpub bitcoin addresses v1")
     f = Fixture("xpub_bitcoin_addresses.txt",
@@ -1811,6 +1867,7 @@ def generate():
         gen_p384(pool, fx)
         gen_xpub_addresses(pool, fx)
         gen_xpub_bitcoin_addresses(pool, fx)
+        gen_shamir(pool, fx)
         files = {f.name: f.text(pool) for f in fx}
         manifest = pool.manifest()
         manifest["fixtures"] = {f.name: {"cases": len(f.rows), "oracles": sorted(f.libs)} for f in fx}

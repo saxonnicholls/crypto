@@ -283,6 +283,12 @@
         "bitcoinjs"
       ]
     },
+    "shamir.txt": {
+      "cases": 32,
+      "oracles": [
+        "shamir_js"
+      ]
+    },
     "slip10_ed25519.txt": {
       "cases": 300,
       "oracles": [
@@ -465,6 +471,11 @@
       "answers": 20906,
       "program": "rust",
       "version": "secp256k1 0.33.1 (secp256k1-sys 0.14.1)"
+    },
+    "shamir_js": {
+      "answers": 96,
+      "program": "node",
+      "version": "0.0.4"
     },
     "slip10": {
       "answers": 1549,

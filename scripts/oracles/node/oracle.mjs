@@ -34,6 +34,7 @@ import bs58check from "bs58check";
 import * as hdkey from "ed25519-hd-key";
 import { ethers } from "ethers";
 import * as jose from "jose";
+import * as shamir from "shamir-secret-sharing";
 import * as ecc from "tiny-secp256k1";
 import { constants, createCipheriv, createDecipheriv, createECDH, createPrivateKey, createPublicKey, sign as cryptoSign, verify as cryptoVerify } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -267,6 +268,13 @@ const LIBS = {
         const child = refuse(() => ethers.HDNodeWallet.fromExtendedKey(q.xpub).deriveChild(q.index));
         return { xpub: child.extendedKey, addr: child.address };
       },
+    },
+  },
+  shamir_js: {
+    name: "shamir-secret-sharing",
+    ops: {
+      // Shamir over GF(2^8), in the layout of HashiCorp Vault's shamir package: a share is its bytes, then its number
+      shamir_combine: async (q) => ({ secret: hex(await refuse(() => shamir.combine(q.shares.map(bytes)))) }),
     },
   },
   bitcoinjs: {

@@ -39,6 +39,7 @@
 #include <snicholls/crypto/rsa/sign.hpp>
 #include <snicholls/crypto/secp256k1/ecdsa.hpp>
 #include <snicholls/crypto/secp256k1/schnorr.hpp>
+#include <snicholls/crypto/sharing/shamir.hpp>
 
 #include <array>
 #include <cstdint>
@@ -196,6 +197,41 @@ void p384_paths()
     check(equal, "P-384 ECDH shared secret");
 }
 
+// A source of coefficients that are themselves secret: every byte it hands out is undefined for memcheck
+struct secret_coefficients {
+    std::uint8_t next = 31;
+    std::errc fill(std::byte* data, std::size_t size) noexcept
+    {
+        for (std::size_t i = 0; i < size; ++i)
+            data[i] = std::byte{next = static_cast<std::uint8_t>(next * 5 + 17)};
+        VALGRIND_MAKE_MEM_UNDEFINED(data, size);
+        return std::errc{};
+    }
+};
+
+void sharing_paths()
+{
+    using namespace snicholls::crypto;
+    auto s = bytes32(23);
+    mark_secret(s);
+    secret_coefficients random;
+    // The secret, the coefficients and every share's bytes are secret; the numbers and the threshold are not
+    const auto shares = shamir::split<5>(secret_bytes<32>(std::span<const std::uint8_t, 32>(s)), 3, random).unwrap();
+    const std::array<shamir::share<32>, 5> all{shares[4].clone(), shares[1].clone(), shares[0].clone(), shares[2].clone(), shares[3].clone()};
+    // three, and five with the two further ones checked: the verdict of that check is the one thing declassified
+    auto three = shamir::combine<32>(std::span<const shamir::share<32>>(all).first(3)).unwrap();
+    auto five = shamir::combine<32>(all, 3).unwrap();
+    std::array<std::uint8_t, 32> a{}, b{};
+    for (std::size_t i = 0; i < 32; ++i) {
+        a[i] = three.reveal()[i];
+        b[i] = five.reveal()[i];
+    }
+    make_public(a);
+    make_public(b);
+    make_public(s);
+    check(a == s && b == s, "Shamir split and combine");
+}
+
 void jose_paths()
 {
     using namespace snicholls::crypto;
@@ -350,6 +386,7 @@ int main(int argc, char** argv)
     aead_paths();
     p384_paths();
     jose_paths();
+    sharing_paths();
     rsa_paths();
     hd_paths();
     curve25519_paths();

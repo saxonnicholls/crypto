@@ -81,6 +81,10 @@ enum class errc : unsigned char {
     authentication_failed,    ///< An AEAD tag did not match: the ciphertext, the associated data, the nonce or the key differ.
     signing_fault,            ///< A signature did not verify after it was made (a fault, or input out of range): nothing was released.
     invalid_version,          ///< An address's or a key's version byte or prefix was not the one expected (another network or kind).
+    invalid_threshold,        ///< A secret-sharing threshold below 2 or above the number of shares, or fewer shares than the threshold.
+    invalid_share,            ///< A share numbered 0, or two shares with the same number.
+    inconsistent_shares,      ///< A share beyond the threshold does not agree with the others: one of them is wrong.
+    random_failed,            ///< The random source failed: nothing was made.
 };
 
 /// \brief The name of an error, for logs and messages; never key material.
@@ -113,6 +117,10 @@ enum class errc : unsigned char {
     case errc::authentication_failed: return "authentication_failed";
     case errc::signing_fault: return "signing_fault";
     case errc::invalid_version: return "invalid_version";
+    case errc::invalid_threshold: return "invalid_threshold";
+    case errc::invalid_share: return "invalid_share";
+    case errc::inconsistent_shares: return "inconsistent_shares";
+    case errc::random_failed: return "random_failed";
     }
     return "unknown";
 }

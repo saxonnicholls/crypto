@@ -20,6 +20,7 @@ release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/m
 | `p256/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-256 (secp256r1): keys and SEC1, ECDSA with SHA-256 (ES256) with RFC 6979 nonces in constant time, verification, JOSE r \|\| s and DER; ECDH, refusing a point off the curve |
 | `p384/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-384 (secp384r1), on the same code as P-256 at six limbs: keys and SEC1, ECDSA verification with SHA-384 (ES384, TLS's ecdsa_secp384r1_sha384), JOSE r \|\| s and DER; ECDH (TLS's secp384r1), refusing a point off the curve; no signing |
 | `jose/` | `ecdh_es` | JWE's key agreement: ECDH-ES and ECDH-ES+A*KW on X25519 (RFC 8037) and P-256, with JOSE's Concat KDF (RFC 7518 4.6, core's); with `aead/` a JWE recipient's whole cryptography (A256GCM, A256KW) |
+| `sharing/` | `shamir` | Shamir's secret sharing over GF(2^8), the field of AES: `split` a secret into n shares, `combine` any k of them, with shares beyond the threshold checked against the others; constant time, randomness through core's `random_source` |
 | `rsa/` | `rsa`, `sign` | RSA signing, experimental (`sign`: RSASSA-PKCS1-v1_5 with SHA-256/384/512, CRT in constant time, every signature verified before release, keys from PKCS#1, PKCS#8 or JWK components); and RSA signature verification (`rsa`): RSASSA-PKCS1-v1_5 and PSS with SHA-256, SHA-384 and SHA-512 (RS256 to RS512, PS256 to PS512, TLS's rsa_pkcs1_* and rsa_pss_rsae_*), keys from JWK `n` / `e`, SubjectPublicKeyInfo or RSAPublicKey, 2048 to 4096 bits |
 | `curve25519/` | `field`, `scalar`, `edwards`, `ed25519`, `x25519` | Ed25519 (RFC 8032, cofactorless verification with S < L) and X25519 (RFC 7748, refusing the all-zero secret) |
 | `bip39/` | `wordlist`, `mnemonic` | entropy to words and back, constant-time word lookup, the seed (PBKDF2-HMAC-SHA512) |
@@ -108,6 +109,7 @@ listed in `tests/fixtures/README.md`.
 | ed25519-hd-key, slip10_ed25519 | 2.0.0, 0.1.3 | SLIP-10 Ed25519 |
 | BIP-173 / BIP-350 reference code (Python) | sipa/bech32 `7a7d7ab1` | segwit addresses, both ways |
 | python base58, bs58, bech32 crate | 2.1.1, 0.5.1, 0.12.0 | base58check, segwit |
+| shamir-secret-sharing (the layout and field of HashiCorp Vault's `shamir`) | 0.0.4 | Shamir's secret sharing: shares made here, rebuilt there |
 
 **Differential fuzzing** (`fuzz/`, `make fuzz`): libFuzzer targets compare the library with libsecp256k1 0.8.0,
 libsodium 1.0.22 and OpenSSL 3.0 on random and adversarial input (scalars at 0, n - 1, n and n + 1, points off

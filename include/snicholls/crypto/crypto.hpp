@@ -46,6 +46,10 @@
 /// \ingroup crypto
 /// \brief RSA signature verification: RSASSA-PKCS1-v1_5 and RSASSA-PSS with SHA-256, SHA-384 and SHA-512.
 
+/// \defgroup sharing Secret sharing
+/// \ingroup crypto
+/// \brief Shamir's secret sharing over GF(2^8): a secret split so that any k of n shares rebuild it.
+
 /// \defgroup wallet Wallets
 /// \ingroup crypto
 /// \brief BIP-39 mnemonics, BIP-32 and SLIP-10 derivation, and derivation paths.
@@ -80,6 +84,7 @@
 #include <snicholls/crypto/hd/path.hpp>
 #include <snicholls/crypto/hd/slip10.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
+#include <snicholls/crypto/sharing/shamir.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
 #include <snicholls/crypto/p384/ecdh.hpp>

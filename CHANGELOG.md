@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased: secret sharing
+
+Shamir's secret sharing, for a key held by several people. Additive: a new area, `sharing/`.
+
+- `sharing/shamir.hpp`: `shamir::split<Shares>(secret, threshold, random)` and `shamir::combine(shares, threshold)`
+  over GF(2^8), the field of AES, for a secret of any fixed length. Constant time in the secret, the coefficients
+  and the shares' bytes; the field is multiplied by shifts and masks, with no table. `combine` given more shares
+  than the threshold checks the further ones against the first (`errc::inconsistent_shares`): Shamir's scheme
+  alone does not notice a wrong share. A share at rest is its number, then its bytes.
+- Randomness comes through snicholls-core's `random_source_like`, the first use of it here; a source that fails
+  gives `errc::random_failed` and nothing else.
+- Four new `errc` values: `invalid_threshold`, `invalid_share`, `inconsistent_shares`, `random_failed`.
+- Tests: the field against FIPS 197's own products; a split worked by hand, as a `static_assert`; every subset of
+  small splits; a new oracle fixture, `shamir.txt` (shares made from stated coefficients, rebuilt by
+  shamir-secret-sharing, which keeps the layout and field of HashiCorp Vault's `shamir`). The Valgrind check
+  covers `split` and `combine`. A demo and a benchmark.
+
 ## 0.6.3 (2026-12-03)
 
 Bitcoin's addresses of an extended public key's child, beside Ethereum's and TRON's. Additive.
