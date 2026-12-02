@@ -33,6 +33,7 @@
 #include <snicholls/crypto/hd/slip10.hpp>
 #include <snicholls/crypto/hpke/hpke.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
+#include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
 #include <snicholls/crypto/p384/ecdh.hpp>
@@ -286,6 +287,38 @@ void slhdsa_paths()
     slhdsa_path<slhdsa::sha2_128f>("SLH-DSA-SHA2-128f key generation and signing");
     slhdsa_path<slhdsa::sha2_192f>("SLH-DSA-SHA2-192f key generation and signing");
     slhdsa_path<slhdsa::shake_128f>("SLH-DSA-SHAKE-128f key generation and signing");
+// ML-KEM: the seeds d and z and the encapsulation randomness m are secret, and with them the secret vector, the
+// noise, the decrypted message and the shared secrets. What key generation publishes is public: the encapsulation
+// key (its seed rho is declassified inside, since the matrix is sampled from it by rejection), and its copy and
+// hash inside the decapsulation key. A valid and a damaged ciphertext take the same path through decapsulation
+template <std::size_t K>
+void mlkem_path(const std::array<std::uint8_t, 32>& d, const std::array<std::uint8_t, 32>& z,
+                const std::array<std::uint8_t, 32>& m, const char* what)
+{
+    using namespace snicholls::crypto;
+    auto pair = mlkem::keygen_internal<K>(d, z);
+    make_public(pair.ek);
+    VALGRIND_MAKE_MEM_DEFINED(pair.dk.encapsulation_key_bytes().data(), mlkem::encapsulation_key_size<K> + 32);
+    auto sent = mlkem::encaps_internal(pair.ek, m);
+    make_public(sent.ct);
+    auto damaged = sent.ct;
+    damaged[0] ^= 1;
+    const auto key = mlkem::decaps(pair.dk, sent.ct), other = mlkem::decaps(pair.dk, damaged);
+    auto agree = key == sent.shared_secret, rejected = !(other == sent.shared_secret);
+    make_public(agree);
+    make_public(rejected);
+    check(agree && rejected, what);
+}
+
+void mlkem_paths()
+{
+    auto d = bytes32(31), z = bytes32(37), m = bytes32(41);
+    mark_secret(d);
+    mark_secret(z);
+    mark_secret(m);
+    mlkem_path<2>(d, z, m, "ML-KEM-512 keygen, encaps, decaps");
+    mlkem_path<3>(d, z, m, "ML-KEM-768 keygen, encaps, decaps");
+    mlkem_path<4>(d, z, m, "ML-KEM-1024 keygen, encaps, decaps");
 }
 
 void jose_paths()
@@ -509,6 +542,7 @@ int main(int argc, char** argv)
     hpke_paths();
     sharing_paths();
     slhdsa_paths();
+    mlkem_paths();
     rsa_paths();
     hd_paths();
     curve25519_paths();

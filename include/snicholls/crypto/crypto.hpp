@@ -62,6 +62,9 @@
 /// \defgroup slhdsa SLH-DSA
 /// \ingroup crypto
 /// \brief SLH-DSA (FIPS 205), the stateless hash-based signature: all twelve parameter sets, signing and verifying.
+/// \defgroup mlkem ML-KEM
+/// \ingroup crypto
+/// \brief ML-KEM (FIPS 203): the post-quantum key-encapsulation mechanism, ML-KEM-512, ML-KEM-768 and ML-KEM-1024.
 
 /// \defgroup wallet Wallets
 /// \ingroup crypto
@@ -100,6 +103,7 @@
 #include <snicholls/crypto/hpke/kem.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/lms/lms.hpp>
+#include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/sharing/shamir.hpp>
 #include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>

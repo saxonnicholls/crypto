@@ -54,6 +54,61 @@ accepted, `invalid` must be rejected, `acceptable` may go either way (each test 
 `x25519.txt` and the two DER ECDSA files are each about 105 KB: plain hex, one case per line, kept whole. The ECDSA
 files give each group's public key once, on a `key - <uncompressed SEC1 key>` line before its tests.
 
+## ML-KEM (`acvp/`, `wycheproof/mlkem_*.txt`, `cctv/`)
+
+Converted by `scripts/generate_kem_fixtures.py --acvp <dir> --acvp-commit <sha> --wycheproof <dir>
+--wycheproof-commit <sha> --cctv <dir> --cctv-commit <sha>` (`--check` compares and writes nothing). Lines are
+`kind tcId field ...`, hex, `-` for an empty field; each file's header lists its kinds. A key that is only an expected
+output (key generation) is stored as its SHA-256, which the test computes over what it generated; a key that is an
+input is stored whole.
+
+**NIST ACVP**, <https://github.com/usnistgov/ACVP-Server>, `gen-val/json-files/`, at commit
+`c719d09ba78c58c8a2083f0967c23fafb2e088bc` (2026-12-01): every test of every group, split by parameter set.
+
+| Source file | Source SHA-256 |
+|---|---|
+| `ML-KEM-keyGen-FIPS203/internalProjection.json` | `1708c2d54d17a53577cd56694c002ef7a6687baaf05d567a077fee770a56d713` |
+| `ML-KEM-encapDecap-FIPS203/internalProjection.json` | `42d4cf0816c9998fd43259ffd28773944be096a94dff2140346fa3f6de75f055` |
+
+| Fixture | Tests |
+|---|---|
+| `acvp/ml_kem_512.txt` | 80: 25 keyGen, 25 encapsulation, 10 decapsulation (5 with a modified ciphertext), 10 decapsulation-key checks, 10 encapsulation-key checks |
+| `acvp/ml_kem_768.txt` | 80, the same groups |
+| `acvp/ml_kem_1024.txt` | 80, the same groups |
+
+**Wycheproof** (as above: Apache-2.0, commit `65ca494727a52944c204441c860b039e6786b99b`): a subset, to keep each
+fixture to a few hundred kilobytes without losing a kind of case; the script's `SUBSET` says what is kept.
+
+| Fixture | Source file | Source SHA-256 | Tests |
+|---|---|---|---|
+| `wycheproof/mlkem_512.txt` | `mlkem_512_keygen_seed_test.json` (all 100, the keys as SHA-256) | `877ae6f5550d0e802086e5812bdbd23c16afa31cd3bff9669cd9661d3fbf2d85` | 233 |
+| `wycheproof/mlkem_512.txt` | `mlkem_512_test.json` (flagged and invalid cases, first 5 plain valid) | `18bc5455d5bf8226b3ab1d1deb51f3ed7c44b3d90039eb25416d40fa77e76f20` | (same file) |
+| `wycheproof/mlkem_512.txt` | `mlkem_512_encaps_test.json` (all but 95 plain valid and 95 "not reduced" cases) | `85a69664f2e8243f5085f01fb22f9635b100b16a8935cf2b2ac94c127511a20c` | (same file) |
+| `wycheproof/mlkem_512.txt` | `mlkem_512_semi_expanded_decaps_test.json` (all 9) | `bb90c7997dc3695e52882608b7c79675a012c031dd50dc08e76c4775a762ad14` | (same file) |
+| `wycheproof/mlkem_768.txt` | `mlkem_768_keygen_seed_test.json` (all 100, the keys as SHA-256) | `fde5abe284396f4cb3c4610b90d680f0b57782e94c3365c97aee59e24881ebe4` | 238 |
+| `wycheproof/mlkem_768.txt` | `mlkem_768_test.json` (flagged and invalid cases, first 5 plain valid) | `c59c067ae794c343df575dd90f6f7458f51881b11a22d6e9d8677c8d9ee21e90` | (same file) |
+| `wycheproof/mlkem_768.txt` | `mlkem_768_encaps_test.json` (all but 95 plain valid and 95 "not reduced" cases) | `9d4381f94c40853bba430245b94968b7390d9175aacd9f1ae4e250a71c78b713` | (same file) |
+| `wycheproof/mlkem_768.txt` | `mlkem_768_semi_expanded_decaps_test.json` (all 9) | `e4438ab7d4dd7b6ace7165e45aeed4403082f981f86300c8369f69d3d071060a` | (same file) |
+| `wycheproof/mlkem_1024.txt` | `mlkem_1024_keygen_seed_test.json` (all 100, the keys as SHA-256) | `cd9241bf5d65a78e005866ea2c660615c17f50caa9afc2b96fd1573cc65617b5` | 243 |
+| `wycheproof/mlkem_1024.txt` | `mlkem_1024_test.json` (flagged and invalid cases, first 5 plain valid) | `17c5b764d78c05522f1980fcb41d82add573f11de5d13004ae0b83bf46d9c43a` | (same file) |
+| `wycheproof/mlkem_1024.txt` | `mlkem_1024_encaps_test.json` (all but 95 plain valid and 95 "not reduced" cases) | `da41e8daf57e40a6b334a722e3f56067817352f5583fdb2434da1a2cd611358e` | (same file) |
+| `wycheproof/mlkem_1024.txt` | `mlkem_1024_semi_expanded_decaps_test.json` (all 9) | `a4a7c88152df3d8d4b3f33aad584167dfaff67195cfde08aac4b981030b4d05c` | (same file) |
+
+**C2SP CCTV**, <https://github.com/C2SP/CCTV>, `ML-KEM/unluckysample/`, CC0 1.0, at commit
+`b88c4b206254ac543df240097e0f1fcc6a664821`: the "unlucky" vectors, whose matrix needs more than 575 bytes of SHAKE128
+for one entry. They were made for the draft of FIPS 203, whose key generation the standard changed, so `d` and `z`
+are left out and each vector is kept as encapsulation to `ek` with `m` and decapsulation with `dk`, which the
+standard did not change.
+
+| Fixture | Source file | Source SHA-256 | Tests |
+|---|---|---|---|
+| `cctv/ml_kem_unlucky.txt` | `ML-KEM-512.txt` | `9d4e0ae011978a8f88a49b755ea6996a693428aaea0477c84331580c15b77a9b` | 3 |
+| | `ML-KEM-768.txt` | `fede6f787581dc708e5c3337d7e49de33333d23023470668cd0588b65ad0ba90` | |
+| | `ML-KEM-1024.txt` | `8da6cdb2fb0d4e2223dfa5229ec97d4ded7b93bd8b2202e9a7533850c817b8cd` | |
+
+The accumulated vectors (100 and 10,000 random key pairs hashed into one value) are the Go standard library's
+(`crypto/mlkem`, `mlkem_test.go`, `TestAccumulated`, Go 1.24.0): two hashes, written into the test.
+
 ## RFC vectors
 
 RFC 7748 (sections 5.2 and 6.1) vectors are short and are written into the tests
