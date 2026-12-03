@@ -51,8 +51,9 @@ and two new `errc` values. No post-quantum scheme is meant to be used alone: `ke
   Constant time in SK.seed and SK.prf; signatures written into the caller's buffer; every signature verified
   before it is released (`errc::signing_fault`).
 - `lms/lms.hpp`: LMS and HSS (RFC 8554, NIST SP 800-208, RFC 9858) verification for every SHA-256, SHA-256/192,
-  SHAKE256/256 and SHAKE256/192 parameter set, one to eight HSS levels, strictly parsed. Signing is stateful and is
-  deliberately not provided.
+  SHAKE256/256 and SHAKE256/192 parameter set, one to eight HSS levels, strictly parsed. Every level of an HSS key
+  is on the hash function of the top level's (SP 800-208, section 4): a signature whose levels mix hash functions,
+  which RFC 8554 alone allows, is refused. Signing is stateful and is deliberately not provided.
 - `fndsa/fn_dsa.hpp`: FN-DSA (Falcon) verification for Falcon-512 and Falcon-1024 as the Falcon specification 1.2
   (round 3): integer-only, strict decoding, the three signature encodings and the NIST API's signed message. No
   signing. Experimental: no FIPS 206 draft exists, and a FIPS 206 signature is not expected to verify.

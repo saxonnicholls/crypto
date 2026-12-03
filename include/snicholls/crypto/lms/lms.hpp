@@ -47,6 +47,10 @@
 ///   exactly the length its key's parameter sets give; its LM-OTS and LMS typecodes must be the key's own; its leaf
 ///   number q must be below 2^h. An HSS signature must carry exactly one signed public key for each level below
 ///   the first (Nspk = L - 1), each well formed, and nothing after the last signature.
+/// - One hash function for a whole HSS key (NIST SP 800-208, section 4): every level's tree uses the hash function
+///   of the top level's, and a signature with a signed public key on another one is refused, however well it is
+///   signed. The four of `hash_function` are four functions: SHA-256 and SHA-256/192 do not mix either. Levels may
+///   differ in height and in Winternitz parameter, as SP 800-208 allows.
 /// - `constexpr`, `noexcept`, no allocation. Verifying at compile time is practical where the chains are short
 ///   (the tests verify an ACVP signature with W2 in a `static_assert`, a few hundred hash calls); with W8, some
 ///   4,000 hash calls, it takes a compiler tens of seconds.
@@ -57,7 +61,8 @@
 /// - `errc::invalid_public_key`: a public key that does not parse (length, typecode, mixed hash functions, an HSS
 ///   level count outside 1 to 8).
 /// - `errc::invalid_signature`: every reason a signature is wrong, one value for all: length, typecodes, q, the
-///   level count, a signed public key that does not parse, a hash that does not come out.
+///   level count, a signed public key that does not parse or is on another hash function than the top level's, a
+///   hash that does not come out.
 ///
 /// \examples
 /// \snippet lms/lms_demo.cpp lms
@@ -76,9 +81,10 @@
 /// \gotchas
 /// - A valid signature says the key's holder signed the message. It does not say the holder kept its state: a
 ///   verifier cannot see a reused one-time key unless it is shown both signatures.
-/// - RFC 8554 lets each HSS level have its own parameter sets, and so does this verifier (NIST SP 800-208's
-///   profiles are narrower: a relying party that wants one hash function throughout checks `hash` on the key and
-///   fixes its own policy).
+/// - RFC 8554 lets each HSS level have any parameter sets; NIST SP 800-208 (section 4) requires the hash function
+///   of the level 0 tree at every level, and this verifier follows SP 800-208: a signature RFC 8554 alone would
+///   accept, with SHA-256 above and SHAKE256 below, is refused here. The weakest level would otherwise decide the
+///   strength of the whole key without the top key saying so.
 /// - SHA-256/192 and SHAKE256/192 are 192-bit hashes: about 96 bits against a quantum collision search are not what
 ///   their security rests on (it rests on second preimages), but they are category 3 and not 5; see RFC 9858,
 ///   section 6.
@@ -474,8 +480,8 @@ private:
 /// \param key The HSS public key.
 /// \param message The message.
 /// \param signature The signature: Nspk, which must be the key's levels less one; for each level but the last an
-/// LMS signature of the next level's LMS public key, and that key; then the LMS signature of the message, and
-/// nothing after it.
+/// LMS signature of the next level's LMS public key, and that key, on the hash function of the top level's key
+/// (NIST SP 800-208, section 4); then the LMS signature of the message, and nothing after it.
 /// \return Nothing, or `errc::invalid_signature`.
 [[nodiscard]] constexpr result<void, errc> verify(const hss_public_key& key, std::span<const std::uint8_t> message,
                                                   std::span<const std::uint8_t> signature) noexcept
@@ -494,7 +500,8 @@ private:
             return err(errc::invalid_signature);
         const auto next_bytes = rest.subspan(signature_length, 24 + next_type.unwrap().m);
         const auto next = public_key::parse(next_bytes);
-        if (!next.is_ok() || !verify(level, next_bytes, rest.first(signature_length)).is_ok())
+        // SP 800-208, section 4: the hash function of the level 0 tree at every level
+        if (!next.is_ok() || next.unwrap().hash() != key.key().hash() || !verify(level, next_bytes, rest.first(signature_length)).is_ok())
             return err(errc::invalid_signature);
         level = next.unwrap();
         rest = rest.subspan(signature_length + next_bytes.size());

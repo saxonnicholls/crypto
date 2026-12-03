@@ -7,7 +7,8 @@
 
 // LMS and HSS verification against RFC 8554's Appendix F, RFC 9858's Appendix A and NIST's ACVP LMS sigVer vectors
 // (tests/fixtures/lms/), then the edges: every typecode, every byte of a key and of a signature modified, lengths,
-// level counts, parameter sets that do not belong together.
+// level counts, parameter sets that do not belong together, and HSS levels on different hash functions (NIST
+// SP 800-208, section 4), with keys and signatures made by a signer that is here for the tests only.
 #include <snicholls/crypto/lms/lms.hpp>
 #include <snicholls/crypto/test/fixtures.hpp>
 #include <snicholls/crypto/test/hex.hpp>
@@ -480,4 +481,179 @@ TEST(CryptoLms, ASignedPublicKeyThatDoesNotParseIsRefused)
         put_u32(s, signed_key + 4, type);
         EXPECT_EQ(lms::verify(key, c.message, s).unwrap_err(), errc::invalid_signature) << "LM-OTS typecode " << type;
     }
+}
+
+namespace {
+
+// A signer, for these tests only: RFC 8554's Algorithms 1, 3 and 5, with the private values of Appendix A from a
+// fixed seed. It keeps no state and signs with the leaf it is told, which is what a signer must never do; the
+// library has none. The trees are of height 5 with W4, a thousand hash calls a leaf.
+struct test_tree {
+    lms::lms_parameters lms;
+    lms::lmots_parameters ots;
+    std::array<std::uint8_t, 16> identifier{};
+    std::array<std::uint8_t, 32> seed{};
+    std::vector<std::vector<std::uint8_t>> nodes;   // T[1] to T[2^(h+1) - 1]
+
+    test_tree(lms::hash_function hash, std::uint8_t tag)
+    {
+        const std::uint32_t family = static_cast<std::uint32_t>(hash);
+        lms = lms::lms_parameters_of(5 + 5 * family).unwrap();       // the height 5 set of the family
+        ots = lms::lmots_parameters_of(3 + 4 * family).unwrap();     // its W4 set
+        for (std::size_t i = 0; i < identifier.size(); ++i)
+            identifier[i] = static_cast<std::uint8_t>(tag + 3 * i);
+        for (std::size_t i = 0; i < seed.size(); ++i)
+            seed[i] = static_cast<std::uint8_t>(tag * 7 + i);
+        const std::uint32_t leaves = std::uint32_t{1} << lms.h;
+        nodes.assign(2 * leaves, {});
+        for (std::uint32_t q = 0; q < leaves; ++q) {
+            lms::detail::hasher key(ots.hash);
+            key.update(lms::detail::prefix(identifier, q, lms::detail::d_pblc));
+            for (std::uint32_t i = 0; i < ots.p; ++i)
+                key.update(chain(q, i, (1u << ots.w) - 1));
+            std::vector<std::uint8_t> k(ots.n);
+            key.finish(k);
+            nodes[leaves + q] = hashed(lms::detail::prefix(identifier, leaves + q, lms::detail::d_leaf), k, {});
+        }
+        for (std::uint32_t r = leaves - 1; r >= 1; --r)
+            nodes[r] = hashed(lms::detail::prefix(identifier, r, lms::detail::d_intr), nodes[2 * r], nodes[2 * r + 1]);
+    }
+
+    [[nodiscard]] std::vector<std::uint8_t> hashed(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b,
+                                                   std::span<const std::uint8_t> c) const
+    {
+        lms::detail::hasher hash(lms.hash);
+        hash.update(a);
+        hash.update(b);
+        hash.update(c);
+        std::vector<std::uint8_t> out(lms.m);
+        hash.finish(out);
+        return out;
+    }
+
+    // x[i] of leaf q (Appendix A), taken `steps` along its chain
+    [[nodiscard]] std::vector<std::uint8_t> chain(std::uint32_t q, std::uint32_t i, std::uint32_t steps) const
+    {
+        const std::array<std::uint8_t, 1> ff{0xff};
+        std::vector<std::uint8_t> value = hashed(lms::detail::prefix(identifier, q, i), ff, seed);
+        for (std::uint32_t j = 0; j < steps; ++j) {
+            const std::array<std::uint8_t, 1> step{static_cast<std::uint8_t>(j)};
+            value = hashed(lms::detail::prefix(identifier, q, i), step, value);
+        }
+        return value;
+    }
+
+    [[nodiscard]] std::vector<std::uint8_t> public_key() const
+    {
+        std::vector<std::uint8_t> out(8);
+        put_u32(out, 0, lms.typecode);
+        put_u32(out, 4, ots.typecode);
+        out.insert(out.end(), identifier.begin(), identifier.end());
+        out.insert(out.end(), nodes[1].begin(), nodes[1].end());
+        return out;
+    }
+
+    [[nodiscard]] std::vector<std::uint8_t> sign(std::uint32_t q, std::span<const std::uint8_t> message) const
+    {
+        const std::array<std::uint8_t, 1> ff{0xff};
+        const std::vector<std::uint8_t> c = hashed(lms::detail::prefix(identifier, q, 0xfffd), ff, seed);
+        std::vector<std::uint8_t> digits(ots.n + 2);
+        {
+            lms::detail::hasher hash(ots.hash);
+            hash.update(lms::detail::prefix(identifier, q, lms::detail::d_mesg));
+            hash.update(c);
+            hash.update(message);
+            hash.finish(std::span<std::uint8_t>(digits).first(ots.n));
+        }
+        const std::uint32_t top = (1u << ots.w) - 1;
+        const auto digit = [&](std::size_t i) {
+            const std::size_t bit = i * ots.w;
+            return static_cast<std::uint32_t>(digits[bit / 8] >> (8 - ots.w - bit % 8)) & top;
+        };
+        std::uint32_t checksum = 0;
+        for (std::size_t i = 0; i < 8 * ots.n / ots.w; ++i)
+            checksum += top - digit(i);
+        checksum <<= ots.ls;
+        digits[ots.n] = static_cast<std::uint8_t>(checksum >> 8);
+        digits[ots.n + 1] = static_cast<std::uint8_t>(checksum);
+
+        std::vector<std::uint8_t> out(8);
+        put_u32(out, 0, q);
+        put_u32(out, 4, ots.typecode);
+        out.insert(out.end(), c.begin(), c.end());
+        for (std::uint32_t i = 0; i < ots.p; ++i) {
+            const auto y = chain(q, i, digit(i));
+            out.insert(out.end(), y.begin(), y.end());
+        }
+        out.resize(out.size() + 4);
+        put_u32(out, out.size() - 4, lms.typecode);
+        for (std::uint32_t node = (std::uint32_t{1} << lms.h) + q; node > 1; node >>= 1)
+            out.insert(out.end(), nodes[node ^ 1].begin(), nodes[node ^ 1].end());
+        return out;
+    }
+};
+
+// An HSS key of these trees, top first, and its signature of a message: each tree signs the next one's public key
+struct test_hss {
+    std::vector<std::uint8_t> key, signature;
+
+    test_hss(const std::vector<const test_tree*>& levels, std::span<const std::uint8_t> message)
+    {
+        key.resize(4);
+        put_u32(key, 0, static_cast<std::uint32_t>(levels.size()));
+        const auto top = levels[0]->public_key();
+        key.insert(key.end(), top.begin(), top.end());
+        signature.resize(4);
+        put_u32(signature, 0, static_cast<std::uint32_t>(levels.size() - 1));
+        for (std::size_t i = 0; i + 1 < levels.size(); ++i) {
+            const auto next = levels[i + 1]->public_key();
+            const auto s = levels[i]->sign(static_cast<std::uint32_t>(3 + i), next);
+            signature.insert(signature.end(), s.begin(), s.end());
+            signature.insert(signature.end(), next.begin(), next.end());
+        }
+        const auto s = levels.back()->sign(17, message);
+        signature.insert(signature.end(), s.begin(), s.end());
+    }
+};
+
+} // namespace
+
+TEST(CryptoLms, EveryLevelOfAnHssKeyIsOnTheHashFunctionOfTheTop)
+{
+    // NIST SP 800-208, section 4: "the hash function used for the tree at level 0 shall be used for every LMS tree
+    // at every other level". Two trees on each of the four hash functions; every pair as a two-level key, each
+    // signature well made: the sixteen verify exactly where the two hash functions are one
+    constexpr std::array<hash_function, 4> functions{hash_function::sha256, hash_function::sha256_192, hash_function::shake256,
+                                                     hash_function::shake256_192};
+    const std::array<std::uint8_t, 5> message{'h', 'e', 'l', 'l', 'o'};
+    std::vector<test_tree> upper, lower;
+    for (std::size_t i = 0; i < functions.size(); ++i) {
+        upper.emplace_back(functions[i], static_cast<std::uint8_t>(10 + i));
+        lower.emplace_back(functions[i], static_cast<std::uint8_t>(20 + i));
+    }
+    for (std::size_t a = 0; a < functions.size(); ++a) {
+        // each tree alone is a one-level key, whatever its hash function: the signer is right for all four
+        const test_hss alone({&lower[a]}, message);
+        ASSERT_TRUE(lms::verify(lms::hss_public_key::parse(alone.key).unwrap(), message, alone.signature).is_ok()) << a;
+        for (std::size_t b = 0; b < functions.size(); ++b) {
+            const test_hss two({&upper[a], &lower[b]}, message);
+            const auto key = lms::hss_public_key::parse(two.key);
+            ASSERT_TRUE(key.is_ok());
+            const auto verified = lms::verify(key.unwrap(), message, two.signature);
+            EXPECT_EQ(verified.is_ok(), a == b) << "level 0 on function " << a << ", level 1 on " << b;
+            if (a != b) {
+                EXPECT_EQ(verified.unwrap_err(), errc::invalid_signature);
+            }
+        }
+    }
+    // Three levels: the third is compared with the top, not only with the one above it
+    const test_tree middle(hash_function::sha256, 30);
+    const test_hss same({&upper[0], &middle, &lower[0]}, message);
+    EXPECT_TRUE(lms::verify(lms::hss_public_key::parse(same.key).unwrap(), message, same.signature).is_ok());
+    const test_hss last_differs({&upper[0], &middle, &lower[2]}, message);
+    EXPECT_EQ(lms::verify(lms::hss_public_key::parse(last_differs.key).unwrap(), message, last_differs.signature).unwrap_err(),
+              errc::invalid_signature);
+    // Heights and Winternitz parameters may differ between levels (RFC 8554's second test case: H10 W4 over H5 W8)
+    const auto c = rfc_case("lms/rfc8554.txt", 1);
+    EXPECT_TRUE(lms::verify(lms::hss_public_key::parse(c.key).unwrap(), c.message, c.signature).is_ok());
 }
