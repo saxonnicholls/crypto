@@ -369,6 +369,8 @@ The differences found and stated (each in the fixture's header too):
 |---|---|---|---|
 | ECDSA recovery, ecrecover | ethers 6.17 | refuses s with the top bit set (s >= 2^255), not EIP-2's s > n/2: an s between n/2 and 2^255 is accepted | `high_s::accept` recovers it, as the precompile does; `high_s::reject` refuses s > n/2 |
 | ECDSA verification | libsecp256k1, k256 | low-S only (answered for `accept` after their own normalize) | either policy, chosen by the caller |
+| HSS (`hss.txt`) | pyhsslms 2.0.0 | RFC 8554 alone: the levels of an HSS key may use different hash functions | NIST SP 800-208, section 4: every level on the hash function of the top one; a signature whose levels mix them is refused |
+| HSS (`hss.txt`) | pyhsslms 2.0.0 | does not look past the last LMS signature: bytes after it are ignored | a signature is exactly its length; anything after it is refused |
 | DER | libsecp256k1 | a negative INTEGER, or one at or above n, reads as zero rather than being refused | refuses negative integers; reads r, s >= n as the integer (verification then fails) |
 | DER | k256 | refuses r or s outside [1, n - 1] at parse time | parses, then verification refuses |
 | SEC1 | libsecp256k1 | reads the hybrid form (0x06 / 0x07) | refuses it, as k256 and noble do |

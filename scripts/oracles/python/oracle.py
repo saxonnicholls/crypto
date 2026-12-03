@@ -25,6 +25,8 @@
 #      slip10         the SLIP-10 reference: BIP-32 (SLIP-10 on secp256k1 is BIP-32) and SLIP-10 Ed25519
 #      base58         base58check
 #      bip350_ref     Pieter Wuille's BIP-173 / BIP-350 reference code (segwit_addr.py, from the image)
+#      pyhsslms       Russ Housley's LMS and HSS (RFC 8554, RFC 9858): HSS keys and signatures built level by level
+#                     from given seeds, and verification
 #
 
 import json
@@ -517,7 +519,39 @@ def bip350_op(q):
     return None
 
 
+def pyhsslms_op(q):
+    import hashlib
+    import pyhsslms.pyhsslms as lms
+    if q["op"] == "hss_sign":
+        # Each level is an LMS tree of its own parameter sets, from its SEED and I, signing with its leaf q; the
+        # only randomness, the C of each LM-OTS signature, is drawn from SHAKE256 of rseed and a counter
+        drawn = [0]
+
+        def draw(n):
+            drawn[0] += 1
+            return hashlib.shake_256(b(q["rseed"]) + drawn[0].to_bytes(4, "big")).digest(n)
+        lms.randBytes = draw
+        try:
+            trees = [lms.LmsPrivateKey(lms_type=b(level["lms"]), lmots_type=b(level["lmots"]), SEED=b(level["seed"]),
+                                       I=b(level["i"]), q=level["q"]) for level in q["levels"]]
+        except ValueError as e:
+            raise Refused(str(e))
+        sig = lms.u32(len(trees) - 1)
+        for above, below in zip(trees, trees[1:]):
+            signed = below.publicKey().serialize()
+            sig += above.sign(signed) + signed
+        sig += trees[-1].sign(b(q["msg"]))
+        return {"key": h(lms.u32(len(trees)) + trees[0].publicKey().serialize()), "sig": h(sig)}
+    if q["op"] == "hss_verify":
+        try:
+            return {"valid": bool(lms.HssPublicKey.deserialize(b(q["key"])).verify(b(q["msg"]), b(q["sig"])))}
+        except (ValueError, KeyError, IndexError):
+            return {"valid": False}   # a typecode it does not know, or a buffer too short to parse
+    return None
+
+
 LIBS = {
+    "pyhsslms": (pyhsslms_op, lambda: _dist_version("pyhsslms"), ["hss_sign", "hss_verify"]),
     "coincurve": (coincurve_op, lambda: coincurve.__version__,
                   ["sec_pub", "pub_parse", "ecdsa_sign", "ecdsa_verify", "ecdsa_verify_der", "ecdsa_recover",
                    "schnorr_sign", "schnorr_verify"]),

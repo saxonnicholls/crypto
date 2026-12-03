@@ -1868,6 +1868,315 @@ def gen_jose(pool, fx):
 
 # ---------------------------------------------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------------------------------------------
+# The post-quantum schemes. A key, a ciphertext or a signature is thousands of bytes, so a row carries its SHA-256
+# and the library must produce the same bytes from the same seed; everything here is deterministic.
+
+def sha(h):
+    return hashlib.sha256(bytes.fromhex(h)).hexdigest()
+
+
+def one(pool, name, op, case, *fields):
+    """The one answer to a case that no oracle may refuse: its fields, and the libs that gave it."""
+    ans = pool.ask(op, [case])[0]
+    v, libs = consensus(pool, name, dict(case, op=op), ans, lambda lib, a: refused_or(a, *fields))
+    if libs and v is None:
+        fail(name, dict(case, op=op), "refused by every oracle")
+        return None, []
+    return v, libs
+
+
+def flip(h, at):
+    b = bytearray(bytes.fromhex(h))
+    b[at] ^= 1
+    return b.hex()
+
+
+def gen_ml_kem(pool, fx):
+    rng = random.Random("ml-kem v1")
+    f = Fixture("ml_kem.txt", "ML-KEM (FIPS 203): a key pair from a seed, encapsulation with a given m, decapsulation",
+                "parameter set, seed (d || z), SHA-256 of the encapsulation key, SHA-256 of the decapsulation key, m, "
+                "SHA-256 of the ciphertext, shared secret, a position in the ciphertext, the shared secret of the "
+                "ciphertext with the low bit of the byte at that position flipped",
+                ["ML-KEM.KeyGen_internal(d, z), ML-KEM.Encaps_internal(ek, m) and ML-KEM.Decaps(dk, c). The oracle's",
+                 "own decapsulation of its ciphertext gave the shared secret of the row; the last column is implicit",
+                 "rejection: a pseudorandom secret from z and the modified ciphertext, never an error."])
+    for kem_set in ("512", "768", "1024"):
+        seeds = [bytes(64), bytes([0xff]) * 64] + [rand_bytes(rng, 64) for _ in range(22)]
+        for i, seed in enumerate(seeds):
+            m = bytes(32) if i == 0 else rand_bytes(rng, 32)
+            key, l1 = one(pool, f.name, "mlkem_keygen", {"set": kem_set, "seed": hx(seed)}, "ek", "dk")
+            if not l1:
+                continue
+            ek, dk = key
+            enc, l2 = one(pool, f.name, "mlkem_encaps", {"set": kem_set, "ek": ek, "m": hx(m)}, "ct", "ss")
+            if not l2:
+                continue
+            ct, ss = enc
+            at = rng.randrange(len(ct) // 2)
+            back, l3 = one(pool, f.name, "mlkem_decaps", {"set": kem_set, "dk": dk, "ct": ct}, "ss")
+            other, l4 = one(pool, f.name, "mlkem_decaps", {"set": kem_set, "dk": dk, "ct": flip(ct, at)}, "ss")
+            if not l3 or not l4:
+                continue
+            if back[0] != ss or other[0] == ss:
+                fail(f.name, {"set": kem_set, "seed": hx(seed)}, "decapsulation: %s, modified %s" % (back[0], other[0]))
+                continue
+            f.add([kem_set, hx(seed), sha(ek), sha(dk), hx(m), sha(ct), ss, at, other[0]], set(l1) | set(l2) | set(l3))
+    fx.append(f)
+
+
+def gen_xwing(pool, fx):
+    rng = random.Random("x-wing v1")
+    f = Fixture("xwing.txt", "X-Wing (draft-connolly-cfrg-xwing-kem): X25519 with ML-KEM-768",
+                "decapsulation key (the 32-byte seed), SHA-256 of the encapsulation key, eseed, SHA-256 of the "
+                "ciphertext, shared secret, a position in the ciphertext, the shared secret of the ciphertext with the "
+                "low bit of the byte at that position flipped",
+                ["GenerateKeyPairDerand, EncapsulateDerand and Decapsulate. A modified ML-KEM part is rejected",
+                 "implicitly and a modified X25519 part gives another point: either way another secret, never an error."])
+    for i in range(40):
+        seed = bytes(32) if i == 0 else rand_bytes(rng, 32)
+        eseed = rand_bytes(rng, 64)
+        key, l1 = one(pool, f.name, "xwing_keygen", {"seed": hx(seed)}, "pk")
+        if not l1:
+            continue
+        enc, l2 = one(pool, f.name, "xwing_encaps", {"pk": key[0], "eseed": hx(eseed)}, "ct", "ss")
+        if not l2:
+            continue
+        ct, ss = enc
+        # the last 32 bytes are the X25519 part: every fourth case modifies it
+        at = len(ct) // 2 - 1 - rng.randrange(32) if i % 4 == 3 else rng.randrange(len(ct) // 2 - 32)
+        back, l3 = one(pool, f.name, "xwing_decaps", {"seed": hx(seed), "ct": ct}, "ss")
+        other, l4 = one(pool, f.name, "xwing_decaps", {"seed": hx(seed), "ct": flip(ct, at)}, "ss")
+        if not l3 or not l4:
+            continue
+        if back[0] != ss or other[0] == ss:
+            fail(f.name, {"seed": hx(seed)}, "decapsulation: %s, modified %s" % (back[0], other[0]))
+            continue
+        f.add([hx(seed), sha(key[0]), hx(eseed), sha(ct), ss, at, other[0]], set(l1) | set(l2) | set(l3))
+    fx.append(f)
+
+
+def signature_cases(pool, f, rng, prefix, sig_set, seed, mutations):
+    """Rows for one key: a deterministic signature, then the verdict on it and on each modification of it."""
+    key, l1 = one(pool, f.name, prefix + "_keygen", {"set": sig_set, "seed": hx(seed)}, "pk", "sk")
+    if not l1:
+        return
+    pk, sk = key
+    for mutation in mutations:
+        msg = rand_bytes(rng, rng.choice([0, 1, 32, 33, rng.randrange(200)]))
+        ctx = rand_bytes(rng, rng.choice([0, 0, 1, 16, 254, 255, rng.randrange(255)]))
+        if mutation == "ctx":
+            ctx = ctx[:254]
+        made, l2 = one(pool, f.name, prefix + "_sign", {"set": sig_set, "sk": sk, "msg": hx(msg), "ctx": hx(ctx)}, "sig")
+        if not l2:
+            continue
+        sig = made[0]
+        ask = {"set": sig_set, "pk": pk, "msg": hx(msg), "ctx": hx(ctx), "sig": sig}
+        how = mutation
+        if mutation == "sig":
+            how = "sig:%d" % rng.randrange(len(sig) // 2)
+            ask["sig"] = flip(sig, int(how[4:]))
+        elif mutation == "pk":
+            how = "pk:%d" % rng.randrange(len(pk) // 2)
+            ask["pk"] = flip(pk, int(how[3:]))
+        elif mutation == "msg":
+            ask["msg"] = hx(msg + b"\0")
+        elif mutation == "ctx":
+            ask["ctx"] = hx(ctx + b"\0")
+        elif mutation == "short":
+            ask["sig"] = sig[:-2]
+        elif mutation == "long":
+            ask["sig"] = sig + "00"
+        verdict, l3 = one(pool, f.name, prefix + "_verify", ask, "valid")
+        if not l3:
+            continue
+        if verdict[0] != (mutation == "none"):
+            fail(f.name, {"set": sig_set, "seed": hx(seed), "mutation": how}, "verdict %s" % verdict[0])
+            continue
+        f.add([sig_set, hx(seed), sha(pk), hx(msg), hx(ctx), sha(sig), how, "valid" if verdict[0] else "invalid"],
+              set(l1) | set(l2) | set(l3))
+
+
+MUTATIONS = ["The seventh column is what was done to the signature's inputs before the oracle verified, and the eighth",
+             "its verdict: none; sig:i or pk:i, the low bit of byte i of the signature or of the public key flipped;",
+             "msg or ctx, a zero byte appended to the message or to the context; short or long, the signature without",
+             "its last byte or with a zero byte after it."]
+
+
+def gen_ml_dsa(pool, fx):
+    rng = random.Random("ml-dsa v1")
+    f = Fixture("ml_dsa.txt", "ML-DSA (FIPS 204): a key pair from a seed, deterministic signatures with a context",
+                "parameter set, seed (xi), SHA-256 of the public key, message, context, SHA-256 of the signature, "
+                "modification, verdict",
+                ["ML-DSA.KeyGen_internal(xi), the deterministic variant of ML-DSA.Sign and ML-DSA.Verify."] + MUTATIONS)
+    for sig_set in ("44", "65", "87"):
+        for i in range(6):
+            seed = bytes(32) if i == 0 else rand_bytes(rng, 32)
+            signature_cases(pool, f, rng, "mldsa", sig_set, seed,
+                            ["none", "none", "sig", "sig", "pk", "msg", "ctx", "short", "long"])
+    fx.append(f)
+
+
+def gen_slh_dsa(pool, fx):
+    rng = random.Random("slh-dsa v1")
+    f = Fixture("slh_dsa.txt", "SLH-DSA (FIPS 205): a key pair from seeds, deterministic signatures with a context",
+                "parameter set, seed (SK.seed || SK.prf || PK.seed), SHA-256 of the public key, message, context, "
+                "SHA-256 of the signature, modification, verdict",
+                ["slh_keygen_internal, the deterministic variant of slh_sign and slh_verify. The six fast sets have",
+                 "two keys each and the six small ones, whose signatures take seconds, one signature each."] + MUTATIONS)
+    for family in ("sha2", "shake"):
+        for n, bits in ((16, "128"), (24, "192"), (32, "256")):
+            for i in range(2):
+                signature_cases(pool, f, rng, "slhdsa", "%s_%sf" % (family, bits), rand_bytes(rng, 3 * n),
+                                ["none", "sig", "sig", "pk", "msg", "ctx", "short", "long"] if i == 0 else ["none", "sig"])
+            signature_cases(pool, f, rng, "slhdsa", "%s_%ss" % (family, bits), rand_bytes(rng, 3 * n), ["none"])
+    fx.append(f)
+
+
+def gen_hpke(pool, fx):
+    rng = random.Random("hpke v1")
+    f = Fixture("hpke.txt", "HPKE (RFC 9180) in its four modes on DHKEM(X25519), DHKEM(P-256) and X-Wing",
+                "KEM, KDF, AEAD, mode, ikmR, ikmS, info, psk, psk_id, the sender's seed, aad, the plaintexts (commas "
+                "between them), exporter context, SHA-256 of pkR, SHA-256 of enc, the ciphertexts, a 48-byte export",
+                ["The recipient's key is DeriveKeyPair(ikmR), the sender's DeriveKeyPair(ikmS) in the authenticated",
+                 "modes. The seed is the sender's randomness: ikmE for a DHKEM, X-Wing's 64-byte eseed. The plaintexts",
+                 "are sealed in order with the one aad, so the second has sequence number 1 in its nonce. The oracle",
+                 "opened every ciphertext as the recipient, and both of its sides exported the same bytes. X-Wing has",
+                 "no authenticated modes, and the export-only AEAD seals nothing."])
+    for kem in ("x25519", "p256", "xwing"):
+        for kdf in ("sha256", "sha512"):
+            for aead in ("aes128", "aes256", "chacha", "export"):
+                for mode in ("base", "psk") if kem == "xwing" else ("base", "psk", "auth", "auth_psk"):
+                    for _ in range(2):
+                        with_psk, with_auth = mode in ("psk", "auth_psk"), mode in ("auth", "auth_psk")
+                        case = {
+                            "kem": kem, "kdf": kdf, "aead": aead, "mode": mode,
+                            "ikm_r": hx(rand_bytes(rng, 32)), "ikm_s": hx(rand_bytes(rng, 32)) if with_auth else "",
+                            "info": hx(rand_bytes(rng, rng.choice([0, 1, 20, 64]))),
+                            "psk": hx(rand_bytes(rng, rng.choice([32, 33, 64]))) if with_psk else "",
+                            "psk_id": hx(rand_bytes(rng, rng.choice([1, 8, 32]))) if with_psk else "",
+                            "seed": hx(rand_bytes(rng, 64 if kem == "xwing" else 32)),
+                            "aad": hx(rand_bytes(rng, rng.choice([0, 1, 13, 40]))),
+                            "pts": [] if aead == "export" else [hx(rand_bytes(rng, rng.choice([0, 1, 16, 31, 100]))),
+                                                                hx(rand_bytes(rng, rng.randrange(1, 64)))],
+                            "export_ctx": hx(rand_bytes(rng, rng.choice([0, 1, 32]))), "export_len": 48,
+                        }
+                        v, libs = one(pool, f.name, "hpke", case, "pk_r", "enc", "cts", "exported")
+                        if not libs:
+                            continue
+                        pk_r, enc, cts, exported = v
+                        f.add([kem, kdf, aead, mode, case["ikm_r"], case["ikm_s"], case["info"], case["psk"], case["psk_id"],
+                               case["seed"], case["aad"], ",".join(p or "." for p in case["pts"]), case["export_ctx"], sha(pk_r),
+                               sha(enc), ",".join(cts), exported], libs)
+    fx.append(f)
+
+
+def gen_fn_dsa(pool, fx):
+    rng = random.Random("fn-dsa v1")
+    f = Fixture("fn_dsa.txt", "FN-DSA (Falcon, round 3) verification: signatures made by another implementation",
+                "parameter set, encoding, public key, message, signature, modification, verdict, the signed message "
+                "(the NIST API's form; compressed encoding and unmodified rows only)",
+                ["The oracle made each key from a seed and signed with randomness from SHAKE256 of another, in the",
+                 "compressed encoding (a variable length) or padded to the set's length; it then verified what the",
+                 "sixth column describes: none; sig:i or pk:i, the low bit of byte i of the signature or of the public",
+                 "key flipped; msg, a zero byte appended to the message; short or long, the signature without its",
+                 "last byte or with a zero byte after it."])
+    for falcon_set in ("512", "1024"):
+        for padded in (False, True):
+            for mutation in ["none"] * 6 + ["sig"] * 4 + ["pk", "pk", "msg", "short", "long"]:
+                msg = rand_bytes(rng, rng.choice([0, 1, 33, rng.randrange(300)]))
+                case = {"set": falcon_set, "padded": padded, "seed": hx(rand_bytes(rng, 48)), "msg": hx(msg),
+                        "rseed": hx(rand_bytes(rng, 32))}
+                made, l1 = one(pool, f.name, "falcon_sign", case, "pk", "sig", "sm")
+                if not l1:
+                    continue
+                pk, sig, sm = made
+                ask = {"set": falcon_set, "padded": padded, "pk": pk, "msg": hx(msg), "sig": sig}
+                how = mutation
+                if mutation == "sig":
+                    how = "sig:%d" % rng.randrange(len(sig) // 2)
+                    ask["sig"] = flip(sig, int(how[4:]))
+                elif mutation == "pk":
+                    how = "pk:%d" % rng.randrange(len(pk) // 2)
+                    ask["pk"] = flip(pk, int(how[3:]))
+                elif mutation == "msg":
+                    ask["msg"] = hx(msg + b"\0")
+                elif mutation == "short":
+                    ask["sig"] = sig[:-2]
+                elif mutation == "long":
+                    ask["sig"] = sig + "00"
+                verdict, l2 = one(pool, f.name, "falcon_verify", ask, "valid")
+                if not l2:
+                    continue
+                if verdict[0] != (mutation == "none"):
+                    fail(f.name, dict(case, mutation=how), "verdict %s" % verdict[0])
+                    continue
+                f.add([falcon_set, "padded" if padded else "compressed", pk, hx(msg), sig, how,
+                       "valid" if verdict[0] else "invalid", sm if mutation == "none" else ""], set(l1) | set(l2))
+    fx.append(f)
+
+
+def gen_hss(pool, fx):
+    rng = random.Random("hss v1")
+    f = Fixture("hss.txt", "HSS and LMS (RFC 8554, RFC 9858, NIST SP 800-208) verification: keys and signatures of another implementation",
+                "the parameter sets of each level (LMS typecode / LM-OTS typecode, commas between levels), HSS public "
+                "key, message, signature, modification, the oracle's verdict, this library's verdict",
+                ["The oracle built each level's tree from a seed and signed level by level; it then verified what the",
+                 "fifth column describes: none; sig:i or key:i, the low bit of byte i of the signature or of the key",
+                 "flipped; msg, a zero byte appended to the message; short or long, the signature without its last",
+                 "byte or with a zero byte after it.",
+                 "Two rules differ, and each side is held to its own. The oracle follows RFC 8554 alone: levels may",
+                 "use different hash functions, and it does not look past the last signature, so 'long' verifies",
+                 "there. This library follows NIST SP 800-208, section 4 (every level on the hash function of the top",
+                 "one) and takes a signature of exactly its length: it refuses both."])
+    family = lambda i: (5 + 5 * i, 1 + 4 * i, 32 if i in (0, 2) else 24)   # LMS H5, LM-OTS W1, n: SHA-256, /192, SHAKE256, /192
+
+    def level(i, w):
+        lms_type, lmots_w1, n = family(i)
+        return {"lms": "%08x" % lms_type, "lmots": "%08x" % (lmots_w1 + w), "seed": hx(rand_bytes(rng, n)),
+                "i": hx(rand_bytes(rng, 16)), "q": rng.randrange(32)}
+
+    shapes = [([(i, w)], "none") for i in range(4) for w in range(4)]                       # one level: every hash, every w
+    shapes += [([(i, 3), (i, 2)], "none") for i in range(4)]                                # two levels, one hash function
+    shapes += [([(0, 3), (0, 3), (0, 2)], "none"), ([(3, 3), (3, 2), (3, 3)], "none")]      # three
+    shapes += [([(a, 3), (c, 3)], "none") for a, c in ((0, 2), (2, 0), (0, 1), (1, 0), (2, 3), (1, 3))]   # mixed
+    shapes += [([(0, 3), (0, 3), (2, 3)], "none")]                                          # the third differs from the top
+    shapes += [([(i, 3), (i, 3)], m) for i in (0, 3) for m in ("sig", "sig", "sig", "key", "key", "msg", "short", "long")]
+    shapes += [([(1, 2)], m) for m in ("sig", "key", "msg", "short", "long")]
+    for levels, mutation in shapes:
+        msg = rand_bytes(rng, rng.choice([0, 1, 32, rng.randrange(120)]))
+        case = {"levels": [level(i, w) for i, w in levels], "msg": hx(msg), "rseed": hx(rand_bytes(rng, 16))}
+        made, l1 = one(pool, f.name, "hss_sign", case, "key", "sig")
+        if not l1:
+            continue
+        key, sig = made
+        ask = {"key": key, "msg": hx(msg), "sig": sig}
+        how = mutation
+        if mutation == "sig":
+            how = "sig:%d" % rng.randrange(len(sig) // 2)
+            ask["sig"] = flip(sig, int(how[4:]))
+        elif mutation == "key":
+            how = "key:%d" % rng.randrange(len(key) // 2)
+            ask["key"] = flip(key, int(how[4:]))
+        elif mutation == "msg":
+            ask["msg"] = hx(msg + b"\0")
+        elif mutation == "short":
+            ask["sig"] = sig[:-2]
+        elif mutation == "long":
+            ask["sig"] = sig + "00"
+        verdict, l2 = one(pool, f.name, "hss_verify", ask, "valid")
+        if not l2:
+            continue
+        mixed = len(set(i for i, _ in levels)) > 1
+        if verdict[0] != (mutation in ("none", "long")):       # the oracle's rule
+            fail(f.name, dict(case, mutation=how), "the oracle's verdict is %s" % verdict[0])
+            continue
+        ours = mutation == "none" and not mixed                 # this library's
+        f.add([",".join("%s/%s" % (l["lms"], l["lmots"]) for l in case["levels"]), key, hx(msg), sig, how,
+               "valid" if verdict[0] else "invalid", "valid" if ours else "invalid"], set(l1) | set(l2))
+    fx.append(f)
+
+
 def generate():
     pool = Pool()
     fx = []
@@ -1890,6 +2199,13 @@ def generate():
         gen_xpub_addresses(pool, fx)
         gen_xpub_bitcoin_addresses(pool, fx)
         gen_shamir(pool, fx)
+        gen_ml_kem(pool, fx)
+        gen_xwing(pool, fx)
+        gen_ml_dsa(pool, fx)
+        gen_slh_dsa(pool, fx)
+        gen_hpke(pool, fx)
+        gen_fn_dsa(pool, fx)
+        gen_hss(pool, fx)
         files = {f.name: f.text(pool) for f in fx}
         manifest = pool.manifest()
         manifest["fixtures"] = {f.name: {"cases": len(f.rows), "oracles": sorted(f.libs)} for f in fx}

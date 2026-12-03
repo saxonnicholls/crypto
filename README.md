@@ -95,7 +95,7 @@ All from the standards or their reference suites; each fixture records its sourc
 Beyond the standards' vectors, the library is compared with other implementations in two ways, both test-only:
 nothing below is included or linked by the library.
 
-**Fixtures from pinned oracles** (`tests/fixtures/oracles/`, 19 fixtures, 26,109 cases): generated from fixed seeds
+**Fixtures from pinned oracles** (`tests/fixtures/oracles/`, 48 fixtures, 37,851 cases): generated from fixed seeds
 by `scripts/generate_oracle_fixtures.py` in `docker/oracles` (the base image by digest; Python 3.12.3 with a hashed
 `requirements.txt`, Node 26.13.1 with `package-lock.json`, Rust 1.100.0 with `Cargo.lock`), replayed by the
 `*_oracles_test.cpp` tests on every build, and regenerated and compared byte for byte by `make oracles` and CI.
@@ -128,6 +128,9 @@ listed in `tests/fixtures/README.md`.
 | BIP-173 / BIP-350 reference code (Python) | sipa/bech32 `7a7d7ab1` | segwit addresses, both ways |
 | python base58, bs58, bech32 crate | 2.1.1, 0.5.1, 0.12.0 | base58check, segwit |
 | shamir-secret-sharing (the layout and field of HashiCorp Vault's `shamir`) | 0.0.4 | Shamir's secret sharing: shares made here, rebuilt there |
+| `@noble/post-quantum` | 0.7.1 | ML-KEM-512, -768, -1024 (keys, ciphertexts, secrets, implicit rejection); X-Wing; ML-DSA-44, -65, -87 and all twelve SLH-DSA sets (keys and deterministic signatures byte for byte, verdicts on modified signatures, keys, messages and contexts); Falcon-512 and -1024 signatures it made, compressed and padded, verified here |
+| `@hpke/core` with `@hpke/dhkem-x25519`, `@hpke/chacha20poly1305`, `@hpke/hybridkem-x-wing` | 1.10.1, 1.8.1, 1.8.1, 0.7.1 | HPKE in its four modes on DHKEM(X25519), DHKEM(P-256) and X-Wing, with HKDF-SHA256 and -SHA512 and every AEAD: enc, ciphertexts and exports byte for byte (the X-Wing suites have no published vectors) |
+| pyhsslms (Russ Housley's LMS and HSS) | 2.0.0 | HSS keys and signatures of one to three levels on the four hash functions and every Winternitz parameter, verified here; its verdicts on modifications (two rules differ and are stated: mixed hash functions between levels, bytes after the signature) |
 
 **Differential fuzzing** (`fuzz/`, `make fuzz`): libFuzzer targets compare the library with libsecp256k1 0.8.0,
 libsodium 1.0.22 and OpenSSL 3.0 on random and adversarial input (scalars at 0, n - 1, n and n + 1, points off

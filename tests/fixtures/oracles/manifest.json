@@ -141,6 +141,24 @@
         "ethers"
       ]
     },
+    "fn_dsa.txt": {
+      "cases": 60,
+      "oracles": [
+        "noble_pq"
+      ]
+    },
+    "hpke.txt": {
+      "cases": 160,
+      "oracles": [
+        "hpke_js"
+      ]
+    },
+    "hss.txt": {
+      "cases": 50,
+      "oracles": [
+        "pyhsslms"
+      ]
+    },
     "jose_ecdh_es.txt": {
       "cases": 300,
       "oracles": [
@@ -159,6 +177,18 @@
       "oracles": [
         "bitcoinjs",
         "ethers"
+      ]
+    },
+    "ml_dsa.txt": {
+      "cases": 162,
+      "oracles": [
+        "noble_pq"
+      ]
+    },
+    "ml_kem.txt": {
+      "cases": 72,
+      "oracles": [
+        "noble_pq"
       ]
     },
     "p256_keys.txt": {
@@ -289,6 +319,12 @@
         "shamir_js"
       ]
     },
+    "slh_dsa.txt": {
+      "cases": 66,
+      "oracles": [
+        "noble_pq"
+      ]
+    },
     "slip10_ed25519.txt": {
       "cases": 300,
       "oracles": [
@@ -334,6 +370,12 @@
         "bitcoinjs",
         "ethers",
         "slip10"
+      ]
+    },
+    "xwing.txt": {
+      "cases": 40,
+      "oracles": [
+        "noble_pq"
       ]
     }
   },
@@ -398,6 +440,11 @@
       "program": "node",
       "version": "6.17.0"
     },
+    "hpke_js": {
+      "answers": 160,
+      "program": "node",
+      "version": "@hpke/core 1.10.1, @hpke/dhkem-x25519 1.8.1, @hpke/chacha20poly1305 1.8.1, @hpke/hybridkem-x-wing 0.7.1"
+    },
     "jose": {
       "answers": 120,
       "program": "node",
@@ -428,6 +475,11 @@
       "program": "node",
       "version": "2.4.0"
     },
+    "noble_pq": {
+      "answers": 1060,
+      "program": "node",
+      "version": "0.7.1"
+    },
     "noble_secp256k1": {
       "answers": 15842,
       "program": "node",
@@ -457,6 +509,11 @@
       "answers": 4857,
       "program": "rust",
       "version": "p256 0.14.0"
+    },
+    "pyhsslms": {
+      "answers": 100,
+      "program": "python",
+      "version": "2.0.0"
     },
     "pynacl": {
       "answers": 4026,

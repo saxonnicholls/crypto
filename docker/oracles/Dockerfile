@@ -23,7 +23,7 @@
 FROM ubuntu@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS base
 
 LABEL org.opencontainers.image.title="snicholls-crypto oracles" \
-      org.opencontainers.image.description="Pinned Python, Node and Rust implementations of secp256k1, Ed25519, X25519, BIP-39, BIP-32, SLIP-10 and the address encodings, for differential tests"
+      org.opencontainers.image.description="Pinned Python, Node and Rust implementations of secp256k1, Ed25519, X25519, BIP-39, BIP-32, SLIP-10, the address encodings and the post-quantum schemes, for differential tests"
 
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH

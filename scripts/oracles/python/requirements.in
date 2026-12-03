@@ -7,3 +7,4 @@ PyNaCl==1.6.2           # libsodium (bundled)
 mnemonic==0.21          # python-mnemonic, Trezor's BIP-39 reference
 slip10==1.1.0           # SLIP-10 reference implementation
 base58==2.1.1           # base58 and base58check
+pyhsslms==2.0.0         # Russ Housley's LMS and HSS (RFC 8554, RFC 9858)

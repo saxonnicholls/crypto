@@ -46,19 +46,25 @@ add_executable(snicholls_crypto_tests
     detail/poly1305_test.cpp
     detail/montgomery_test.cpp
     detail/weierstrass_a3_test.cpp
+    fndsa/fn_dsa_oracles_test.cpp
     fndsa/fn_dsa_test.cpp
     hd/bip32_test.cpp
     hd/bip32_oracles_test.cpp
     hd/path_test.cpp
+    hpke/hpke_oracles_test.cpp
     hpke/hpke_test.cpp
     hpke/kem_test.cpp
     jose/ecdh_es_test.cpp
     jose/ecdh_es_oracles_test.cpp
+    lms/lms_oracles_test.cpp
     lms/lms_test.cpp
     kem/kem_test.cpp
     kem/kem_conformance_test.cpp
+    kem/xwing_oracles_test.cpp
     kem/xwing_test.cpp
+    mlkem/ml_kem_oracles_test.cpp
     mlkem/ml_kem_test.cpp
+    mldsa/ml_dsa_oracles_test.cpp
     mldsa/ml_dsa_test.cpp
     hd/slip10_test.cpp
     hd/slip10_oracles_test.cpp
@@ -81,6 +87,7 @@ add_executable(snicholls_crypto_tests
     secp256k1/ecdsa_test.cpp
     sharing/shamir_test.cpp
     sharing/shamir_oracles_test.cpp
+    slhdsa/slh_dsa_oracles_test.cpp
     slhdsa/slh_dsa_test.cpp
     secp256k1/ecdsa_oracles_test.cpp
     secp256k1/field_test.cpp

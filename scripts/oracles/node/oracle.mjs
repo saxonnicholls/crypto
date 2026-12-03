@@ -19,8 +19,23 @@
 //      ed25519_hd_key    ed25519-hd-key: SLIP-10 Ed25519
 //      node_crypto       Node's built-in crypto (its bundled OpenSSL): RSA PKCS#1 v1.5 and PSS, SPKI
 //      jose              panva's jose: whole JWEs, ECDH-ES and ECDH-ES+A256KW with A256GCM on X25519 and P-256
+//      noble_pq          @noble/post-quantum: ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205), all from
+//                        seeds and deterministic, X-Wing (its ml_kem768_x25519), and Falcon signatures (round 3)
+//                        made with a seeded random source, for the library's verifier
+//      hpke_js           @hpke/core with @hpke/dhkem-x25519, @hpke/chacha20poly1305 and @hpke/hybridkem-x-wing:
+//                        HPKE (RFC 9180) in its four modes on DHKEM(X25519), DHKEM(P-256) and X-Wing
 //
 
+import { Chacha20Poly1305 as HpkeChacha } from "@hpke/chacha20poly1305";
+import * as hpke from "@hpke/core";
+import { DhkemX25519HkdfSha256 as HpkeX25519 } from "@hpke/dhkem-x25519";
+import { XWing as HpkeXWing } from "@hpke/hybridkem-x-wing";
+import { shake256 } from "@noble/hashes/sha3.js";
+import * as pqFalcon from "@noble/post-quantum/falcon.js";
+import * as pqHybrid from "@noble/post-quantum/hybrid.js";
+import * as pqDsa from "@noble/post-quantum/ml-dsa.js";
+import * as pqKem from "@noble/post-quantum/ml-kem.js";
+import * as pqSlh from "@noble/post-quantum/slh-dsa.js";
 import * as secp from "@noble/secp256k1";
 import { ed25519, x25519 } from "@noble/curves/ed25519.js";
 import { p256, p384 } from "@noble/curves/nist.js";
@@ -89,7 +104,144 @@ function joseKey(crv, pub, secret) {
     : { kty: "EC", crv, x: b64u(u.slice(1, 33)), y: b64u(u.slice(33)) } });
 }
 
+// @noble/post-quantum's objects by the names the generator uses: "512", "65", "sha2_128f"
+const pqSet = (table, prefix, set) => {
+  const found = Object.hasOwn(table, prefix + set) ? table[prefix + set] : undefined;
+  if (!found) throw new Refused("no such parameter set");
+  return found;
+};
+const pqContext = (q) => ({ context: bytes(q.ctx) });
+
+// One HPKE exchange with the sender's randomness given (the package's ekm, "for testing only"): the recipient's key
+// from ikm_r, the sender's from ikm_s in the authenticated modes, every plaintext sealed in order and opened again
+// by the recipient, and one export, which both sides must agree on
+async function hpkeExchange(q) {
+  const kems = { x25519: () => new HpkeX25519(), p256: () => new hpke.DhkemP256HkdfSha256(), xwing: () => new HpkeXWing() };
+  const kdfs = { sha256: () => new hpke.HkdfSha256(), sha512: () => new hpke.HkdfSha512() };
+  const aeads = {
+    aes128: () => new hpke.Aes128Gcm(),
+    aes256: () => new hpke.Aes256Gcm(),
+    chacha: () => new HpkeChacha(),
+    export: () => new hpke.ExportOnly(),
+  };
+  for (const [table, name] of [[kems, q.kem], [kdfs, q.kdf], [aeads, q.aead]])
+    if (!Object.hasOwn(table, name)) throw new Refused("no such algorithm");
+  const suite = new hpke.CipherSuite({ kem: kems[q.kem](), kdf: kdfs[q.kdf](), aead: aeads[q.aead]() });
+  const buffer = (h) => bytes(h).buffer;
+  const withPsk = q.mode === "psk" || q.mode === "auth_psk", withAuth = q.mode === "auth" || q.mode === "auth_psk";
+  const recipientKey = await suite.kem.deriveKeyPair(buffer(q.ikm_r));
+  const senderKey = withAuth ? await suite.kem.deriveKeyPair(buffer(q.ikm_s)) : undefined;
+  const psk = withPsk ? { id: buffer(q.psk_id), key: buffer(q.psk) } : undefined;
+  const info = buffer(q.info), aad = buffer(q.aad);
+  const sender = await suite.createSenderContext({ recipientPublicKey: recipientKey.publicKey, info, psk, senderKey, ekm: buffer(q.seed) });
+  const recipient = await suite.createRecipientContext({
+    recipientKey, enc: sender.enc, info, psk, senderPublicKey: senderKey ? senderKey.publicKey : undefined,
+  });
+  const cts = [];
+  if (q.aead !== "export")
+    for (const pt of q.pts) {
+      const ct = await sender.seal(buffer(pt), aad);
+      if (hex(new Uint8Array(await recipient.open(ct, aad))) !== pt) throw new Error("the recipient opened another plaintext");
+      cts.push(hex(new Uint8Array(ct)));
+    }
+  const exported = hex(new Uint8Array(await sender.export(buffer(q.export_ctx), q.export_len)));
+  if (hex(new Uint8Array(await recipient.export(buffer(q.export_ctx), q.export_len))) !== exported) throw new Error("the two sides export differently");
+  return {
+    pk_r: hex(new Uint8Array(await suite.kem.serializePublicKey(recipientKey.publicKey))),
+    pk_s: senderKey ? hex(new Uint8Array(await suite.kem.serializePublicKey(senderKey.publicKey))) : "",
+    enc: hex(new Uint8Array(sender.enc)),
+    cts,
+    exported,
+  };
+}
+
 const LIBS = {
+  hpke_js: {
+    name: "@hpke/core",
+    ops: { hpke: hpkeExchange },
+  },
+  noble_pq: {
+    name: "@noble/post-quantum",
+    ops: {
+      // ML-KEM.KeyGen_internal(d, z) with seed = d || z; Encaps_internal(ek, m); Decaps(dk, c)
+      mlkem_keygen: (q) => {
+        const k = refuse(() => pqSet(pqKem, "ml_kem", q.set).keygen(bytes(q.seed)));
+        return { ek: hex(k.publicKey), dk: hex(k.secretKey) };
+      },
+      mlkem_encaps: (q) => {
+        const e = refuse(() => pqSet(pqKem, "ml_kem", q.set).encapsulate(bytes(q.ek), bytes(q.m)));
+        return { ct: hex(e.cipherText), ss: hex(e.sharedSecret) };
+      },
+      mlkem_decaps: (q) => ({ ss: hex(refuse(() => pqSet(pqKem, "ml_kem", q.set).decapsulate(bytes(q.ct), bytes(q.dk)))) }),
+      // ML-DSA.KeyGen_internal(xi); the deterministic variant of ML-DSA.Sign (rnd of zeros) with a context; Verify
+      mldsa_keygen: (q) => {
+        const k = refuse(() => pqSet(pqDsa, "ml_dsa", q.set).keygen(bytes(q.seed)));
+        return { pk: hex(k.publicKey), sk: hex(k.secretKey) };
+      },
+      mldsa_sign: (q) => ({
+        sig: hex(refuse(() => pqSet(pqDsa, "ml_dsa", q.set).sign(bytes(q.msg), bytes(q.sk), { ...pqContext(q), extraEntropy: false }))),
+      }),
+      mldsa_verify: (q) => {
+        let valid;
+        try {
+          valid = pqSet(pqDsa, "ml_dsa", q.set).verify(bytes(q.sig), bytes(q.msg), bytes(q.pk), pqContext(q));
+        } catch (e) {
+          if (e instanceof Refused) throw e;
+          valid = false;   // a signature or key of another length throws here
+        }
+        return { valid };
+      },
+      // SLH-DSA: slh_keygen_internal(SK.seed, SK.prf, PK.seed) with seed their concatenation; the deterministic
+      // variant of slh_sign with a context; slh_verify
+      slhdsa_keygen: (q) => {
+        const k = refuse(() => pqSet(pqSlh, "slh_dsa_", q.set).keygen(bytes(q.seed)));
+        return { pk: hex(k.publicKey), sk: hex(k.secretKey) };
+      },
+      slhdsa_sign: (q) => ({
+        sig: hex(refuse(() => pqSet(pqSlh, "slh_dsa_", q.set).sign(bytes(q.msg), bytes(q.sk), { ...pqContext(q), extraEntropy: false }))),
+      }),
+      slhdsa_verify: (q) => {
+        let valid;
+        try {
+          valid = pqSet(pqSlh, "slh_dsa_", q.set).verify(bytes(q.sig), bytes(q.msg), bytes(q.pk), pqContext(q));
+        } catch (e) {
+          if (e instanceof Refused) throw e;
+          valid = false;
+        }
+        return { valid };
+      },
+      // Falcon: a key from a 48-byte seed, a signature with the randomness drawn from SHAKE256(rseed), in the
+      // compressed encoding or padded to the set's length; the signed message (the NIST API's form) of the same
+      falcon_sign: (q) => {
+        const scheme = pqSet(pqFalcon, "falcon", q.set + (q.padded ? "padded" : ""));
+        const stream = () => {
+          const xof = shake256.create({}).update(bytes(q.rseed));
+          return (n = 32) => xof.xof(n);
+        };
+        const k = refuse(() => scheme.keygen(bytes(q.seed)));
+        const sig = refuse(() => scheme.sign(bytes(q.msg), k.secretKey, { random: stream() }));
+        const sm = q.padded ? "" : hex(refuse(() => scheme.attached.seal(bytes(q.msg), k.secretKey, { random: stream() })));
+        return { pk: hex(k.publicKey), sig: hex(sig), sm };
+      },
+      falcon_verify: (q) => {
+        let valid;
+        try {
+          valid = pqSet(pqFalcon, "falcon", q.set + (q.padded ? "padded" : "")).verify(bytes(q.sig), bytes(q.msg), bytes(q.pk));
+        } catch (e) {
+          if (e instanceof Refused) throw e;
+          valid = false;
+        }
+        return { valid };
+      },
+      // X-Wing: GenerateKeyPairDerand(sk), EncapsulateDerand(pk, eseed), Decapsulate(ct, sk)
+      xwing_keygen: (q) => ({ pk: hex(refuse(() => pqHybrid.ml_kem768_x25519.keygen(bytes(q.seed))).publicKey) }),
+      xwing_encaps: (q) => {
+        const e = refuse(() => pqHybrid.ml_kem768_x25519.encapsulate(bytes(q.pk), bytes(q.eseed)));
+        return { ct: hex(e.cipherText), ss: hex(e.sharedSecret) };
+      },
+      xwing_decaps: (q) => ({ ss: hex(refuse(() => pqHybrid.ml_kem768_x25519.decapsulate(bytes(q.ct), bytes(q.seed)))) }),
+    },
+  },
   noble_secp256k1: {
     name: "@noble/secp256k1",
     ops: {
@@ -462,6 +614,8 @@ async function answer(q) {
     const libs = {};
     for (const [k, v] of Object.entries(LIBS)) libs[k] = { version: v.name === "node" ? "" : version(v.name), ops: Object.keys(v.ops) };
     libs.noble_secp256k1.version = version("@noble/secp256k1");
+    libs.hpke_js.version = `@hpke/core ${version("@hpke/core")}, @hpke/dhkem-x25519 ${version("@hpke/dhkem-x25519")}, ` +
+      `@hpke/chacha20poly1305 ${version("@hpke/chacha20poly1305")}, @hpke/hybridkem-x-wing ${version("@hpke/hybridkem-x-wing")}`;
     libs.node_crypto.version = `Node ${process.version}, OpenSSL ${process.versions.openssl}`;
     libs.bitcoinjs.version = `bitcoinjs-lib ${version("bitcoinjs-lib")}, bip32 ${version("bip32")}, ` +
       `tiny-secp256k1 ${version("tiny-secp256k1")}, bs58check ${version("bs58check")}`;
