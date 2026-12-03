@@ -281,14 +281,16 @@ constexpr void sample_support_biased(xof& ctx, support_of<P>& support, std::size
     secure_wipe(bytes);
 }
 
-// ComputeVectorFromSupport: every word is visited for every position, so no index depends on a position
+// ComputeVectorFromSupport: every word is visited for every position, so no index depends on a position. The shift
+// count passes the barrier so that the shift stays a scalar one: Clang otherwise makes it a vector shift (psllq),
+// whose count Valgrind's memcheck wants defined, and the secret-marking check would report a position
 template <class P>
 constexpr void vector_from_support(vec<P>& v, const support_of<P>& support, std::size_t weight) noexcept
 {
     std::array<u64, P::max_weight> word{}, bit{};
     for (std::size_t j = 0; j < weight; ++j) {
         word[j] = support[j] >> 6;
-        bit[j] = u64{1} << (support[j] & 63);
+        bit[j] = u64{1} << ct::value_barrier(static_cast<u64>(support[j] & 63));
     }
     for (std::size_t i = 0; i < P::words; ++i) {
         u64 value = 0;
