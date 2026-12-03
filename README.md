@@ -80,6 +80,15 @@ All from the standards or their reference suites; each fixture records its sourc
 | BIP-32 vectors 1 to 5 (17 chains both ways, 16 invalid keys); SLIP-10 secp256k1 and ed25519 | 33, 24 | pass |
 | Trezor's BIP-39 `vectors.json` (English, "TREZOR"), with their BIP-32 master keys | 24 | pass |
 | BIP-173, BIP-350 (strings and addresses); Bitcoin Core `base58_encode_decode.json`; XRPL addresses | 79, 14, 3 | pass |
+| NIST ACVP `ML-KEM-keyGen-FIPS203`, `ML-KEM-encapDecap-FIPS203` (ML-KEM-512, -768, -1024); Wycheproof `mlkem_{512,768,1024}_*`; C2SP CCTV "unlucky" vectors; Go's accumulated test | 80 each; 233, 238, 243; 3; 2 hashes | all as expected (keys, ciphertexts and secrets byte for byte; invalid keys refused; modified ciphertexts rejected implicitly) |
+| X-Wing, draft-connolly-cfrg-xwing-kem-11, appendix C | 3 | pass (the draft marks its vectors "to be replaced": see `kem/xwing.hpp`) |
+| RFC 9180 `test-vectors.json`: DHKEM(P-256) and DHKEM(X25519), HKDF-SHA256 and HKDF-SHA512, every AEAD, every mode | 64 suites, their sealed messages and exports | every key, secret, nonce, ciphertext and export byte for byte |
+| NIST ACVP `ML-DSA-keyGen-FIPS204`, `-sigGen-`, `-sigVer-`; Wycheproof `mldsa_{44,65,87}_sign_seed`, `_sign_noseed`, `_verify` | 75, 30 of 360, 24 of 180; 287, 220, 278 of 631 | all as expected; the subsets are chosen by rules in the script, and every test of every file passes when built with `SNICHOLLS_CRYPTO_MLDSA_ALL_VECTORS` |
+| RFC 10073, appendix E (`id-MLDSA65-Ed25519-SHA512`, and `id-ML-DSA-44`, `-65`, `-87`) | 4 of its 21 algorithms | pass |
+| NIST ACVP `SLH-DSA-keyGen-FIPS205`, `-sigGen-`, `-sigVer-` (all twelve parameter sets) | 72 of 120, 68 of 624, 20 of 504 | all as expected; a subset by rules in the script, because a signature is up to 50 kB |
+| RFC 8554 appendix F, RFC 9858 appendix A, NIST ACVP `LMS-sigVer-1.0` | 2, 4, 8 | all as expected; HSS levels on different hash functions refused (SP 800-208), with keys made by a signer in the test |
+| HQC reference implementation v5.1.0: `PQCkemKAT` for HQC-1, -3, -5 and its Reed-Solomon vectors | 100 each; 200 each | every key, ciphertext and secret; every decoding |
+| Falcon round-3 submission's KATs, Falcon-512 and Falcon-1024 | 25 of 100 each | every signed message verifies; modified ones refused |
 
 ## Testing against other implementations
 
@@ -152,6 +161,17 @@ Evidence:
 2. **Timing** (`benchmarks/ct/timing.cpp`, dudect-style: fixed against random secrets, Welch's t after cropping):
    at 20,000 samples per operation, |t| stays below 2.2 for the secp256k1 public key, ECDSA, Ed25519, X25519 and
    BIP-32 (4.5 would be evidence of a leak). The same statistic on a variable-time double-and-add gives |t| = 539.
+
+The post-quantum paths are in the same check: ML-KEM key generation, encapsulation and decapsulation (a valid and
+a modified ciphertext), X-Wing, the HPKE suites in every mode on X25519, P-256 and X-Wing, ML-DSA and the composite
+(key generation and hedged and deterministic signing), SLH-DSA signing and HQC. They declassify more than the
+elliptic curves do, because their specifications reject and publish by design, and each header lists its own under
+"Guarantees": in ML-KEM and ML-DSA the matrix seed rho, which is published in the public key; in ML-DSA the
+rejection of a signing attempt, the challenge and hint of the accepted one, and which half-bytes key generation's
+sampler threw away (so key generation's time varies with the seed, as the reference implementation's does); in
+SLH-DSA the values that are the signature (R, the FORS public key, each XMSS root); in HQC whether a candidate
+position of the fixed-weight sampler was taken. LMS, HSS and FN-DSA are verification only: public data, variable
+time. The timing test does not cover the post-quantum paths yet.
 
 Limits: Valgrind sees the binaries it ran, for those compilers, flags and one architecture (x86-64), not every
 build a consumer makes; it cannot see timing differences inside instructions (a variable-latency multiplier on some
