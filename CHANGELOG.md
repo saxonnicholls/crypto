@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-03)
 
 Post-quantum cryptography: key encapsulation, signatures and hybrid public-key encryption. Additive: nine new areas
 and two new `errc` values. No post-quantum scheme is meant to be used alone: `kem/xwing.hpp` and
