@@ -74,6 +74,17 @@ void make_public(T& x)
     __asm__ volatile("" : : "r"(&x) : "memory");
 }
 
+// Whether an operation succeeded, where that is public (a seal's lengths, a tag that was checked). A result that
+// holds no value has bytes nothing wrote, and they can be what a secret left in a register: comparing the whole
+// object, as Clang on AArch64 does, is then a branch on undefined bytes for memcheck. The object is made public
+// before it is asked
+template <class R>
+bool public_outcome(R result)
+{
+    make_public(result);
+    return result.is_ok();
+}
+
 int failures = 0;
 
 void check(bool ok, const char* what)
@@ -432,9 +443,9 @@ void hpke_suite_paths(const char* what)
         std::array<std::uint8_t, 50 + 16> ciphertext{};
         std::array<std::uint8_t, 50> opened{};
         for (int n = 0; n < 2; ++n) {   // two messages: the nonce of the second has the sequence number in it
-            const bool sealed = sent->context.seal(aad, message, ciphertext).is_ok();
+            const bool sealed = public_outcome(sent->context.seal(aad, message, ciphertext));
             make_public(ciphertext);
-            const bool was_opened = received->open(aad, ciphertext, opened).is_ok();
+            const bool was_opened = public_outcome(received->open(aad, ciphertext, opened));
             make_public(opened);
             auto copy = message;
             make_public(copy);
@@ -483,9 +494,9 @@ void hpke_xwing_paths(const char* what)
         auto received = mode == 0 ? suite::setup_base_r(enc, sk_r, info) : suite::setup_psk_r(enc, sk_r, info, psk, psk_id);
         std::array<std::uint8_t, 50 + 16> ciphertext{};
         std::array<std::uint8_t, 50> opened{};
-        const bool sealed = sent->context.seal(aad, message, ciphertext).is_ok();
+        const bool sealed = public_outcome(sent->context.seal(aad, message, ciphertext));
         make_public(ciphertext);
-        const bool was_opened = received->open(aad, ciphertext, opened).is_ok();
+        const bool was_opened = public_outcome(received->open(aad, ciphertext, opened));
         make_public(opened);
         auto copy = message;
         make_public(copy);

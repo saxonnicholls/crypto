@@ -126,7 +126,12 @@ constexpr int rfc9180_a2_first_failure()
     return ct::equal(secret->reveal(), exported) ? 0 : 6;
 }
 inline constexpr int rfc9180_a2_failure = rfc9180_a2_first_failure();
-static_assert(rfc9180_a2_failure == 0, "RFC 9180 A.2.1, opened and exported in a constant expression");
+static_assert(rfc9180_a2_failure != 1, "RFC 9180 A.2.1 in a constant expression: the private key is read");
+static_assert(rfc9180_a2_failure != 2, "RFC 9180 A.2.1 in a constant expression: the recipient's context is set up");
+static_assert(rfc9180_a2_failure != 3, "RFC 9180 A.2.1 in a constant expression: the first message opens");
+static_assert(rfc9180_a2_failure != 4, "RFC 9180 A.2.1 in a constant expression: the plaintext and the sequence number");
+static_assert(rfc9180_a2_failure != 5, "RFC 9180 A.2.1 in a constant expression: a secret is exported");
+static_assert(rfc9180_a2_failure == 0, "RFC 9180 A.2.1 in a constant expression: the exported secret");
 
 TEST(CryptoHpke, Rfc9180A2OpensAndExportsAtRunTimeAsInTheConstantExpression)
 {
