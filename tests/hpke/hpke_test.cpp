@@ -98,8 +98,8 @@ static_assert(has_auth<x_chacha> && has_auth<p_aes256> && has_base_and_psk<x_cha
 static_assert(has_base_and_psk<wide_suite> && !has_auth<wide_suite>);
 
 // RFC 9180, appendix A.2.1 (DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20Poly1305, Base): the recipient opens the
-// first message and exports, in a constant expression
-constexpr bool rfc9180_a2_at_compile_time()
+// first message and exports, in a constant expression. 0, or the number of the first step that failed
+constexpr int rfc9180_a2_first_failure()
 {
     constexpr auto sk_r = hex<32>("8057991eef8f1f1af18f4a9491d16a1ce333f695d4db8e38da75975c4478e0fb");
     constexpr auto enc = hex<32>("1afa08d3dec047a643885163f1180476fa7ddb54c6a8029ea33f95796bf2ac4a");
@@ -111,17 +111,27 @@ constexpr bool rfc9180_a2_at_compile_time()
     constexpr auto exporter_context = hex<11>("54657374436f6e74657874");
     const auto key = x25519_kem::deserialize_private_key(sk_r);
     if (!key)
-        return false;
+        return 1;
     auto context = x_chacha::setup_base_r(enc, *key, info);
     if (!context)
-        return false;
+        return 2;
     std::array<std::uint8_t, 29> opened{};
-    if (!context->open(aad, ciphertext, opened) || opened != plaintext || context->sequence() != 1)
-        return false;
+    if (!context->open(aad, ciphertext, opened))
+        return 3;
+    if (opened != plaintext || context->sequence() != 1)
+        return 4;
     const auto secret = context->export_secret<32>(exporter_context);
-    return secret.is_ok() && ct::equal(secret->reveal(), exported);
+    if (!secret.is_ok())
+        return 5;
+    return ct::equal(secret->reveal(), exported) ? 0 : 6;
 }
-static_assert(rfc9180_a2_at_compile_time(), "RFC 9180 A.2.1, opened and exported in a constant expression");
+inline constexpr int rfc9180_a2_failure = rfc9180_a2_first_failure();
+static_assert(rfc9180_a2_failure == 0, "RFC 9180 A.2.1, opened and exported in a constant expression");
+
+TEST(CryptoHpke, Rfc9180A2OpensAndExportsAtRunTimeAsInTheConstantExpression)
+{
+    EXPECT_EQ(rfc9180_a2_first_failure(), 0);
+}
 
 template <class Kem>
 typename Kem::private_key private_key_of(const test::byte_vector& sk)

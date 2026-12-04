@@ -1056,9 +1056,19 @@ public:
         return copy;
     }
 
+// MSVC refuses a private constructor (C2248) when `from_seed` is evaluated in a constant expression that began
+// outside the class, so there, and only there, the empty key's constructor is reachable. It is not part of the
+// interface: an empty key holds zeros and is never returned
+#if defined(_MSC_VER) && !defined(__clang__)
+public:
+#else
 private:
+#endif
+    /// \cond
     constexpr private_key() noexcept = default;
+    /// \endcond
 
+private:
     secret_bytes<P::private_key_bytes> bytes_;
     mldsa::public_key<P> public_;
 };

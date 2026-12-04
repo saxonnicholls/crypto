@@ -164,7 +164,10 @@ public:
     [[nodiscard]] constexpr field_element sqrt_ct(std::uint64_t& is_square) const noexcept
     {
         constexpr crypto::detail::limbs4 e{0xFFFFFFFFBFFFFF0Cull, 0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull, 0x3FFFFFFFFFFFFFFFull};
-        const field_element r(crypto::detail::mod_pow_public(v_, e, detail::field_modulus));
+        // Assigned, not constructed: MSVC refuses the private constructor here (C2248) when this is evaluated
+        // in a constant expression that began outside the class
+        field_element r;
+        r.v_ = crypto::detail::mod_pow_public(v_, e, detail::field_modulus);
         is_square = crypto::detail::mask_equal4(r.square().v_, v_);
         return r;
     }

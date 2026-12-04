@@ -50,6 +50,7 @@
 #include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -63,10 +64,14 @@ void mark_secret(T& x)
     VALGRIND_MAKE_MEM_UNDEFINED(&x, sizeof x);
 }
 
+// The empty statement that follows the request tells the compiler that memory may have changed, so that x is read
+// again from memory, which is now defined. Without it a copy of x kept in a register stays undefined for memcheck
+// and a later branch on it is reported (Clang on AArch64 kept one, in the HPKE paths)
 template <class T>
 void make_public(T& x)
 {
     VALGRIND_MAKE_MEM_DEFINED(&x, sizeof x);
+    __asm__ volatile("" : : "r"(&x) : "memory");
 }
 
 int failures = 0;
@@ -703,6 +708,7 @@ void hqc_paths()
 {
     hqc_paths_of<snicholls::crypto::hqc::hqc_1>("HQC-1 keys, encapsulation, decapsulation");
     hqc_paths_of<snicholls::crypto::hqc::hqc_3>("HQC-3 keys, encapsulation, decapsulation");
+    hqc_paths_of<snicholls::crypto::hqc::hqc_5>("HQC-5 keys, encapsulation, decapsulation");
 }
 
 // The negative control: a table lookup and a branch on a secret, which memcheck must report

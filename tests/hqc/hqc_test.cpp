@@ -352,7 +352,11 @@ void modified_ciphertexts_give_the_rejection_key()
 
     // One bit of u, of v and of the salt; the first and the last byte; and a bit of u above bit n - 1
     const std::size_t u_last = P::vector_bytes - 1, v_first = P::vector_bytes, salt_first = P::vector_bytes + P::code_bytes;
-    const std::pair<std::size_t, std::uint8_t> changes[] = {{0, 0x01},         {u_last / 2, 0x10},     {u_last, 0x01},
+    struct change {
+        std::size_t at;
+        std::uint8_t bit;
+    };
+    const change changes[] = {{0, 0x01},         {u_last / 2, 0x10},     {u_last, 0x01},
                                                            {u_last, 0x80},    {v_first, 0x01},        {v_first + P::code_bytes / 2, 0x40},
                                                            {salt_first, 0x01}, {P::ciphertext_bytes - 1, 0x80}};
     for (const auto& [at, bit] : changes) {
@@ -434,7 +438,7 @@ TEST(CryptoHqcKeys, FromBytesRefusesWrongLengthsAndNonCanonicalKeys)
     EXPECT_EQ(hqc::encapsulation_key<hqc::hqc_3>::from_bytes(keys.ek.bytes).unwrap_err(), errc::invalid_length);
 
     // n = 17669 = 8 * 2208 + 5: bits 5, 6 and 7 of the last byte are not part of s
-    for (const std::uint8_t stray : {0x20, 0x40, 0x80, 0xe0}) {
+    for (const std::uint8_t stray : std::array<std::uint8_t, 4>{0x20, 0x40, 0x80, 0xe0}) {
         auto key = keys.ek;
         key.bytes.back() |= stray;
         EXPECT_FALSE(key.is_canonical());
