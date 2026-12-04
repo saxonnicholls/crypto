@@ -122,7 +122,9 @@ mldsa::mu_bytes mu_from(const bytes& b)
 
 static_assert(!std::is_copy_constructible_v<mldsa::private_key<ml_dsa_65>>);
 static_assert(std::is_nothrow_move_constructible_v<mldsa::private_key<ml_dsa_65>>);
+#if !(defined(_MSC_VER) && !defined(__clang__))   // MSVC is given the empty key's constructor (ml_dsa.hpp says why)
 static_assert(!std::is_default_constructible_v<mldsa::private_key<ml_dsa_65>>);
+#endif
 static_assert(ml_dsa_44::public_key_bytes == 1312 && ml_dsa_44::private_key_bytes == 2560 && ml_dsa_44::signature_bytes == 2420);
 static_assert(ml_dsa_65::public_key_bytes == 1952 && ml_dsa_65::private_key_bytes == 4032 && ml_dsa_65::signature_bytes == 3309);
 static_assert(ml_dsa_87::public_key_bytes == 2592 && ml_dsa_87::private_key_bytes == 4896 && ml_dsa_87::signature_bytes == 4627);

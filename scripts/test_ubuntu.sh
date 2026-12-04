@@ -31,6 +31,7 @@
 #      clang21 Debug     -O0                          (Ubuntu 26.04 image)
 #      clang21 ASan+UBSan                             (Ubuntu 26.04 image)
 #      arm64 gcc Release + benchmarks smoke run       (--arm64 only: Ubuntu 24.04 image, linux/arm64)
+#      arm64 clang Release, the ct check only         (--arm64 only: Ubuntu 24.04 image, linux/arm64)
 #
 #  The GCC 15, Clang 21 and ARM64 Release configurations are configured as CI
 #  configures its legs, GNU Make included; the others are built with Ninja.
@@ -146,6 +147,20 @@ if [ "$SET" = arm64 ]; then
     echo "  $(g++ --version | head -1)"
     # As CI's Linux ARM64 GCC leg configures it: GNU Make, benchmarks on
     GENERATOR="Unix Makefiles" run "arm64 gcc Release" -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DSNICHOLLS_CRYPTO_BUILD_BENCHMARKS=ON
+    # CI's Linux ARM64 Clang leg, for the secret-marking check alone: Clang on AArch64 turns masks into branches
+    # that GCC and x86-64 leave as arithmetic (0.8.1). Valgrind is run directly: CTest's timeout is for real hardware
+    echo "  $(clang++ --version | head -1)"
+    printf '  %-28s ' "arm64 clang ct"
+    dir=/work/build-arm64-clang-ct
+    if cmake -S . -B "$dir" -G "Unix Makefiles" -DSNICHOLLS_CRYPTO_WERROR=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release >"$dir.log" 2>&1 &&
+       cmake --build "$dir" --target snicholls_crypto_ct_secret_marking >>"$dir.log" 2>&1 &&
+       valgrind --error-exitcode=1 --quiet "$dir/tests/snicholls_crypto_ct_secret_marking" >>"$dir.log" 2>&1; then
+        echo "ok   $(grep -c ' ok$' "$dir.log") paths, no finding"
+    else
+        echo "FAILED"
+        grep -m 12 -A3 "depends on uninitialised\|Use of uninitialised" "$dir.log" | sed 's/^/      /'
+        tail -12 "$dir.log" | sed 's/^/      /'
+    fi
     exit 0
 fi
 

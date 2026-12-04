@@ -16,6 +16,7 @@
 #ifndef snicholls_crypto_detail_aes_hpp
 #define snicholls_crypto_detail_aes_hpp
 
+#include <snicholls/crypto/constant_time.hpp>
 #include <snicholls/crypto/secret.hpp>
 
 #include <array>
@@ -25,13 +26,17 @@
 
 namespace snicholls::crypto::detail {
 
-// a b in GF(2^8) modulo x^8 + x^4 + x^3 + x + 1, in constant time
+// a b in GF(2^8) modulo x^8 + x^4 + x^3 + x + 1, in constant time. Each bit that becomes a mask passes through
+// `ct::value_barrier` first: without it Clang on AArch64 tests the bit and branches (tbz), which the secret-marking
+// check reports where a or b is secret
 constexpr std::uint8_t gf256_mul(std::uint8_t a, std::uint8_t b) noexcept
 {
     std::uint8_t r = 0;
     for (int i = 0; i < 8; ++i) {
-        r ^= static_cast<std::uint8_t>(-(b & 1) & a);
-        const std::uint8_t hi = static_cast<std::uint8_t>(-(a >> 7));
+        const std::uint32_t low = ct::value_barrier(static_cast<std::uint32_t>(b & 1u));
+        r ^= static_cast<std::uint8_t>((std::uint32_t{0} - low) & a);
+        const std::uint32_t top = ct::value_barrier(static_cast<std::uint32_t>(a >> 7));
+        const std::uint8_t hi = static_cast<std::uint8_t>(std::uint32_t{0} - top);
         a = static_cast<std::uint8_t>((a << 1) ^ (hi & 0x1b));
         b >>= 1;
     }
