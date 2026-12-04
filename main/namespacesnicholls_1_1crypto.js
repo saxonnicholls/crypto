@@ -20,6 +20,7 @@ var namespacesnicholls_1_1crypto =
       [ "xnonce_size", "namespacesnicholls_1_1crypto_1_1aead.html#a4756238e89828cf555a13588c4a717e5", null ]
     ] ],
     [ "bip39", "namespacesnicholls_1_1crypto_1_1bip39.html", "namespacesnicholls_1_1crypto_1_1bip39" ],
+    [ "composite", "namespacesnicholls_1_1crypto_1_1composite.html", "namespacesnicholls_1_1crypto_1_1composite" ],
     [ "ct", "namespacesnicholls_1_1crypto_1_1ct.html", [
       [ "conditional_copy", "namespacesnicholls_1_1crypto_1_1ct.html#a0a3ed72330b6a3bb2ac7856e26db88ab", null ],
       [ "conditional_swap", "namespacesnicholls_1_1crypto_1_1ct.html#ae15a8775ac1667b366ef10d931d51773", null ],
@@ -35,18 +36,27 @@ var namespacesnicholls_1_1crypto =
     ] ],
     [ "curve25519", "namespacesnicholls_1_1crypto_1_1curve25519.html", "namespacesnicholls_1_1crypto_1_1curve25519" ],
     [ "ed25519", "namespacesnicholls_1_1crypto_1_1ed25519.html", "namespacesnicholls_1_1crypto_1_1ed25519" ],
+    [ "fndsa", "namespacesnicholls_1_1crypto_1_1fndsa.html", "namespacesnicholls_1_1crypto_1_1fndsa" ],
     [ "hd", "namespacesnicholls_1_1crypto_1_1hd.html", "namespacesnicholls_1_1crypto_1_1hd" ],
+    [ "hpke", "namespacesnicholls_1_1crypto_1_1hpke.html", "namespacesnicholls_1_1crypto_1_1hpke" ],
+    [ "hqc", "namespacesnicholls_1_1crypto_1_1hqc.html", "namespacesnicholls_1_1crypto_1_1hqc" ],
     [ "jose", "namespacesnicholls_1_1crypto_1_1jose.html", [
       [ "ecdh_es_kdf", "group__jose.html#ga5b5b56dfa51683c7c6f17dd26cfc62e8", null ],
       [ "ecdh_es_p256", "group__jose.html#gad160acb0e81798a6a0b38a497577eeea", null ],
       [ "ecdh_es_x25519", "group__jose.html#ga8e910b474d5123b0d0af2344d70adf68", null ]
     ] ],
+    [ "lms", "namespacesnicholls_1_1crypto_1_1lms.html", "namespacesnicholls_1_1crypto_1_1lms" ],
+    [ "mldsa", "namespacesnicholls_1_1crypto_1_1mldsa.html", "namespacesnicholls_1_1crypto_1_1mldsa" ],
+    [ "mlkem", "namespacesnicholls_1_1crypto_1_1mlkem.html", "namespacesnicholls_1_1crypto_1_1mlkem" ],
     [ "p256", "namespacesnicholls_1_1crypto_1_1p256.html", "namespacesnicholls_1_1crypto_1_1p256" ],
     [ "p384", "namespacesnicholls_1_1crypto_1_1p384.html", "namespacesnicholls_1_1crypto_1_1p384" ],
     [ "rsa", "namespacesnicholls_1_1crypto_1_1rsa.html", "namespacesnicholls_1_1crypto_1_1rsa" ],
     [ "secp256k1", "namespacesnicholls_1_1crypto_1_1secp256k1.html", "namespacesnicholls_1_1crypto_1_1secp256k1" ],
+    [ "slhdsa", "namespacesnicholls_1_1crypto_1_1slhdsa.html", "namespacesnicholls_1_1crypto_1_1slhdsa" ],
     [ "x25519", "namespacesnicholls_1_1crypto_1_1x25519.html", "namespacesnicholls_1_1crypto_1_1x25519" ],
+    [ "xwing", "namespacesnicholls_1_1crypto_1_1xwing.html", "namespacesnicholls_1_1crypto_1_1xwing" ],
     [ "secret_bytes", "classsnicholls_1_1crypto_1_1secret__bytes.html", "classsnicholls_1_1crypto_1_1secret__bytes" ],
+    [ "kem_like", "conceptsnicholls_1_1crypto_1_1kem__like.html", null ],
     [ "errc", "group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625", [
       [ "invalid_length", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a2970685bea59a5d3e9bbd92de36caccc", null ],
       [ "invalid_private_key", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625aa95f084c7de9d1caf952c4ea0f3bc9a9", null ],
@@ -76,8 +86,11 @@ var namespacesnicholls_1_1crypto =
       [ "invalid_share", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a1ad1f4e0eca2b60a36a2e73be23c25d3", null ],
       [ "inconsistent_shares", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad8b055e99e130702c02a1ab87531fa8a", null ],
       [ "random_failed", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a09751c59029dac013e26c11dd7e30a85", null ],
-      [ "invalid_tweak", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f", null ]
+      [ "invalid_tweak", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f", null ],
+      [ "invalid_psk", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad575bc9c58bf78099dd94cebff8fc0d8", null ],
+      [ "message_limit_reached", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a4c6644406d1624a4d83c76186bef02c9", null ]
     ] ],
+    [ "check_kem", "group__kem.html#ga547026546cf8288555b948dec178deb3", null ],
     [ "secure_wipe", "namespacesnicholls_1_1crypto.html#a1ca93c7d6a42579f7ef5cd91bde65f3d", null ],
     [ "secure_wipe", "namespacesnicholls_1_1crypto.html#a753cb859a11f7816769a5eb9c1da8631", null ],
     [ "to_string", "namespacesnicholls_1_1crypto.html#a62cbc3205a6e6e1bc673319f2d277e74", null ],

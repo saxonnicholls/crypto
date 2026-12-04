@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.7.0</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.0</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -167,7 +167,7 @@ Namespaces</h2></td></tr>
 <div class="line">    <span class="keywordflow">if</span> (!key)</div>
 <div class="line">        <span class="keywordflow">return</span> 1;</div>
 <div class="line">    <span class="keyword">const</span> <a class="code hl_class" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html">public_key</a> pub = key-&gt;<a class="code hl_function" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html#a482bbc353a751693aa0d5faaf549a54a">public_key</a>();                         <span class="comment">// d G, constant time</span></div>
-<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> compressed = pub.<a class="code hl_function" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html#a8c23d0382e3dbebb22b334e9d5443106">compressed</a>();                          <span class="comment">// 33 bytes: 02/03 || x</span></div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> <a class="code hl_enumvalue" href="group__fndsa.html#gga4dd3b8598b9e0f48dd07185b70dd56c3a2b98a4ad988a18c42682f388901f2672">compressed</a> = pub.<a class="code hl_function" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html#a8c23d0382e3dbebb22b334e9d5443106">compressed</a>();                          <span class="comment">// 33 bytes: 02/03 || x</span></div>
 <div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> parsed = <a class="code hl_function" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html#a6e67fe3e247b3aadebc0ce93b150f055">public_key::parse</a>(pub.<a class="code hl_function" href="classsnicholls_1_1crypto_1_1secp256k1_1_1public__key.html#a45effff6cee350042f19ce59d9c6fb25">uncompressed</a>());         <span class="comment">// validated: on the curve, not the identity</span></div>
 <div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> zero = <a class="code hl_function" href="classsnicholls_1_1crypto_1_1secp256k1_1_1private__key.html#a087ffe6c42e0e9766d5dde65aa3a23c0">private_key::from_bytes</a>(hex&lt;32&gt;(<span class="stringliteral">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span>));</div>
 </div><!-- fragment --><dl class="section user"><dt>Performance</dt><dd></dd></dl>

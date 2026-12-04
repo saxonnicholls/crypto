@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.7.0</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.0</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -133,10 +133,28 @@ Topics</h2></td></tr>
 <tr class="memdesc:group__p384"><td class="mdescLeft">&#160;</td><td class="mdescRight">P-384 (secp384r1): its field, scalars and points (the code P-256 uses, at six limbs), ECDSA verification with SHA-384 (ES384, TLS's ecdsa_secp384r1_sha384) and ECDH. <br /></td></tr>
 <tr class="memitem:jose" id="r_jose"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__jose.html">JOSE</a></td></tr>
 <tr class="memdesc:group__jose"><td class="mdescLeft">&#160;</td><td class="mdescRight">JWE's key agreement: ECDH-ES and ECDH-ES+A*KW on X25519 and P-256, with JOSE's Concat KDF (RFC 7518 4.6). <br /></td></tr>
+<tr class="memitem:hpke" id="r_hpke"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__hpke.html">HPKE</a></td></tr>
+<tr class="memdesc:group__hpke"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hybrid Public Key Encryption (RFC 9180): DHKEM on X25519 and P-256, HKDF-SHA256 and HKDF-SHA512, AES-GCM and ChaCha20Poly1305, in the Base, PSK, Auth and AuthPSK modes; the KEM is a concept. <br /></td></tr>
+<tr class="memitem:composite" id="r_composite"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__composite.html">Composite signatures</a></td></tr>
+<tr class="memdesc:group__composite"><td class="mdescLeft">&#160;</td><td class="mdescRight">A post-quantum signature with a traditional one, both required: ML-DSA-65 with Ed25519 (RFC 10073). <br /></td></tr>
+<tr class="memitem:mldsa" id="r_mldsa"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__mldsa.html">ML-DSA</a></td></tr>
+<tr class="memdesc:group__mldsa"><td class="mdescLeft">&#160;</td><td class="mdescRight">ML-DSA (FIPS 204), the module-lattice signature: ML-DSA-44, ML-DSA-65 and ML-DSA-87, pure, pre-hash and external-mu, hedged and deterministic. <br /></td></tr>
 <tr class="memitem:rsa" id="r_rsa"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__rsa.html">RSA</a></td></tr>
 <tr class="memdesc:group__rsa"><td class="mdescLeft">&#160;</td><td class="mdescRight">RSA signature verification: RSASSA-PKCS1-v1_5 and RSASSA-PSS with SHA-256, SHA-384 and SHA-512. <br /></td></tr>
 <tr class="memitem:sharing" id="r_sharing"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__sharing.html">Secret sharing</a></td></tr>
 <tr class="memdesc:group__sharing"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shamir's secret sharing over GF(2^8): a secret split so that any k of n shares rebuild it. <br /></td></tr>
+<tr class="memitem:lms" id="r_lms"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__lms.html">LMS and HSS</a></td></tr>
+<tr class="memdesc:group__lms"><td class="mdescLeft">&#160;</td><td class="mdescRight">LMS and HSS (RFC 8554, NIST SP 800-208), the stateful hash-based signatures: verification only. <br /></td></tr>
+<tr class="memitem:slhdsa" id="r_slhdsa"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__slhdsa.html">SLH-DSA</a></td></tr>
+<tr class="memdesc:group__slhdsa"><td class="mdescLeft">&#160;</td><td class="mdescRight">SLH-DSA (FIPS 205), the stateless hash-based signature: all twelve parameter sets, signing and verifying. <br /></td></tr>
+<tr class="memitem:mlkem" id="r_mlkem"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__mlkem.html">ML-KEM</a></td></tr>
+<tr class="memdesc:group__mlkem"><td class="mdescLeft">&#160;</td><td class="mdescRight">ML-KEM (FIPS 203): the post-quantum key-encapsulation mechanism, ML-KEM-512, ML-KEM-768 and ML-KEM-1024. <br /></td></tr>
+<tr class="memitem:kem" id="r_kem"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__kem.html">Key encapsulation</a></td></tr>
+<tr class="memdesc:group__kem"><td class="mdescLeft">&#160;</td><td class="mdescRight">What a key-encapsulation mechanism is to generic code (<span class="tt">kem_like</span>, its conformance kit), and X-Wing, the hybrid of X25519 and ML-KEM-768. <br /></td></tr>
+<tr class="memitem:fndsa" id="r_fndsa"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__fndsa.html">FN-DSA</a></td></tr>
+<tr class="memdesc:group__fndsa"><td class="mdescLeft">&#160;</td><td class="mdescRight">FN-DSA (Falcon) signature verification, Falcon specification 1.2 (experimental until FIPS 206). No signing. <br /></td></tr>
+<tr class="memitem:hqc" id="r_hqc"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__hqc.html">HQC</a></td></tr>
+<tr class="memdesc:group__hqc"><td class="mdescLeft">&#160;</td><td class="mdescRight">HQC-KEM, the code-based key encapsulation mechanism (specification 5.1; experimental until its FIPS). <br /></td></tr>
 <tr class="memitem:wallet" id="r_wallet"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="group__wallet.html">Wallets</a></td></tr>
 <tr class="memdesc:group__wallet"><td class="mdescLeft">&#160;</td><td class="mdescRight">BIP-39 mnemonics, BIP-32 and SLIP-10 derivation, and derivation paths. <br /></td></tr>
 </table><table class="memberdecls">
@@ -162,7 +180,7 @@ Classes</h2></td></tr>
 Macros</h2></td></tr>
 <tr class="memitem:ga54161ed5eeea29786c330f33f17859a2" id="r_ga54161ed5eeea29786c330f33f17859a2"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ga54161ed5eeea29786c330f33f17859a2">SNICHOLLS_CRYPTO_VERSION_MAJOR</a>&#160;&#160;&#160;0</td></tr>
 <tr class="memdesc:ga54161ed5eeea29786c330f33f17859a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Major version of snicholls-crypto.  <br /></td></tr>
-<tr class="memitem:ga9f127f473a417f0e4670b9c9e8b874cd" id="r_ga9f127f473a417f0e4670b9c9e8b874cd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ga9f127f473a417f0e4670b9c9e8b874cd">SNICHOLLS_CRYPTO_VERSION_MINOR</a>&#160;&#160;&#160;7</td></tr>
+<tr class="memitem:ga9f127f473a417f0e4670b9c9e8b874cd" id="r_ga9f127f473a417f0e4670b9c9e8b874cd"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ga9f127f473a417f0e4670b9c9e8b874cd">SNICHOLLS_CRYPTO_VERSION_MINOR</a>&#160;&#160;&#160;8</td></tr>
 <tr class="memdesc:ga9f127f473a417f0e4670b9c9e8b874cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Minor version of snicholls-crypto.  <br /></td></tr>
 <tr class="memitem:ga46adf5d826fcc6e97324b882df225091" id="r_ga46adf5d826fcc6e97324b882df225091"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ga46adf5d826fcc6e97324b882df225091">SNICHOLLS_CRYPTO_VERSION_PATCH</a>&#160;&#160;&#160;0</td></tr>
 <tr class="memdesc:ga46adf5d826fcc6e97324b882df225091"><td class="mdescLeft">&#160;</td><td class="mdescRight">Patch version of snicholls-crypto.  <br /></td></tr>
@@ -218,6 +236,8 @@ Enumerations</h2></td></tr>
 , <a class="el" href="#ggaa314007c5b3658974966bfdaeb2c3625a09751c59029dac013e26c11dd7e30a85">snicholls::crypto::errc::random_failed</a>
 , <br />
 &#160;&#160;<a class="el" href="#ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f">snicholls::crypto::errc::invalid_tweak</a>
+, <a class="el" href="#ggaa314007c5b3658974966bfdaeb2c3625ad575bc9c58bf78099dd94cebff8fc0d8">snicholls::crypto::errc::invalid_psk</a>
+, <a class="el" href="#ggaa314007c5b3658974966bfdaeb2c3625a4c6644406d1624a4d83c76186bef02c9">snicholls::crypto::errc::message_limit_reached</a>
 <br />
  }</td></tr>
 <tr class="memdesc:gaa314007c5b3658974966bfdaeb2c3625"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why an operation failed. The values are stable: new ones are only ever appended.  <a href="#gaa314007c5b3658974966bfdaeb2c3625">More...</a><br /></td></tr>
@@ -364,7 +384,7 @@ Functions</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">#define SNICHOLLS_CRYPTO_VERSION_MINOR&#160;&#160;&#160;7</td>
+          <td class="memname">#define SNICHOLLS_CRYPTO_VERSION_MINOR&#160;&#160;&#160;8</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -555,6 +575,10 @@ Functions</h2></td></tr>
 <tr><td class="fieldname"><a id="ggaa314007c5b3658974966bfdaeb2c3625a09751c59029dac013e26c11dd7e30a85" name="ggaa314007c5b3658974966bfdaeb2c3625a09751c59029dac013e26c11dd7e30a85"></a>random_failed&#160;</td><td class="fielddoc"><p>The random source failed: nothing was made. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f" name="ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f"></a>invalid_tweak&#160;</td><td class="fielddoc"><p>A taproot tweak at or above the group order, or one that gives no key (probability about 2^-128). </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ggaa314007c5b3658974966bfdaeb2c3625ad575bc9c58bf78099dd94cebff8fc0d8" name="ggaa314007c5b3658974966bfdaeb2c3625ad575bc9c58bf78099dd94cebff8fc0d8"></a>invalid_psk&#160;</td><td class="fielddoc"><p>HPKE: a pre-shared key without its id, an id without its key, or a key shorter than 32 bytes. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ggaa314007c5b3658974966bfdaeb2c3625a4c6644406d1624a4d83c76186bef02c9" name="ggaa314007c5b3658974966bfdaeb2c3625a4c6644406d1624a4d83c76186bef02c9"></a>message_limit_reached&#160;</td><td class="fielddoc"><p>HPKE: a context has sealed or opened its last message; its sequence number cannot go on. </p>
 </td></tr>
 </table>
 

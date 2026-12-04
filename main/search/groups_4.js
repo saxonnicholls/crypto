@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['encryption_0',['Authenticated encryption',['../group__aead.html',1,'']]]
+  ['dsa_0',['DSA',['../group__fndsa.html',1,'FN-DSA'],['../group__mldsa.html',1,'ML-DSA'],['../group__slhdsa.html',1,'SLH-DSA']]]
 ];

@@ -36,15 +36,17 @@ var NAVTREE =
       [ "Namespace List", "namespaces.html", "namespaces_dup" ],
       [ "Namespace Members", "namespacemembers.html", [
         [ "All", "namespacemembers.html", "namespacemembers_dup" ],
-        [ "Functions", "namespacemembers_func.html", null ],
+        [ "Functions", "namespacemembers_func.html", "namespacemembers_func" ],
         [ "Variables", "namespacemembers_vars.html", null ],
         [ "Typedefs", "namespacemembers_type.html", null ],
         [ "Enumerations", "namespacemembers_enum.html", null ]
       ] ]
     ] ],
+    [ "Concepts", "concepts.html", "concepts" ],
     [ "Classes", "annotated.html", [
       [ "Class List", "annotated.html", "annotated_dup" ],
       [ "Class Index", "classes.html", null ],
+      [ "Class Hierarchy", "hierarchy.html", "hierarchy" ],
       [ "Class Members", "functions.html", [
         [ "All", "functions.html", "functions_dup" ],
         [ "Functions", "functions_func.html", "functions_func" ],
@@ -66,8 +68,10 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "aes128__gcm_8hpp.html",
-"functions_func_f.html",
-"namespacemembers_i.html"
+"classsnicholls_1_1crypto_1_1secp256k1_1_1scalar.html#ab7699d4f531484c578d5a060f5cdf47f",
+"group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a39f5fe7a168fb5d4d3afa3bd967faf69",
+"namespacemembers_enum.html",
+"structsnicholls_1_1crypto_1_1hd_1_1extended__public__key.html#a185cebcdebbd75d11ebc064365c1b550"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

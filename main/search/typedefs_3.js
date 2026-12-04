@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['field_5felement_0',['field_element',['../group__p256.html#ga12f9b8e25dca128946ad336d18c9018b',1,'snicholls::crypto::p256::field_element'],['../group__p384.html#ga0aa4cb09988e681064644940b3f6765a',1,'snicholls::crypto::p384::field_element']]]
+  ['dhkem_5fp256_5fhkdf_5fsha256_0',['dhkem_p256_hkdf_sha256',['../group__hpke.html#gab1b7219c6265febc079cc5b38c5cdc81',1,'snicholls::crypto::hpke']]],
+  ['dhkem_5fx25519_5fhkdf_5fsha256_1',['dhkem_x25519_hkdf_sha256',['../group__hpke.html#ga4ce5837c7ba579f3da07075ed384462f',1,'snicholls::crypto::hpke']]]
 ];

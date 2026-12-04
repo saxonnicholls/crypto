@@ -1,6 +1,5 @@
 var searchData=
 [
-  ['ethereum_5faccount_0',['ethereum_account',['../group__address.html#ga0c6fe2999d7b2266b05ab63a1c9daa29',1,'snicholls::crypto::address']]],
-  ['ethereum_5faddress_5ftext_1',['ethereum_address_text',['../group__address.html#ga3d32b94f5f44fd765ee2d3d13221d239',1,'snicholls::crypto::address']]],
-  ['extended_5fkey_5ftext_2',['extended_key_text',['../namespacesnicholls_1_1crypto_1_1hd.html#ac9690f351937084a2a798f1e574bfff6',1,'snicholls::crypto::hd']]]
+  ['ciphertext_0',['ciphertext',['../group__kem.html#ga2af53479a0dae47366e25a551dd15db3',1,'snicholls::crypto::xwing::ciphertext'],['../group__mlkem.html#gaff987ab79796a91771ebf9fb24e28680',1,'snicholls::crypto::mlkem::ciphertext']]],
+  ['ciphertext_5ftype_1',['ciphertext_type',['../structsnicholls_1_1crypto_1_1xwing_1_1x__wing.html#ac7347325f13085eaa24fed6544ec3b2c',1,'snicholls::crypto::xwing::x_wing::ciphertext_type'],['../structsnicholls_1_1crypto_1_1mlkem_1_1ml__kem.html#a52d6b162b13dff4f0101fdf9a9e2a31d',1,'snicholls::crypto::mlkem::ml_kem::ciphertext_type']]]
 ];

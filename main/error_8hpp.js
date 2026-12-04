@@ -29,7 +29,9 @@ var error_8hpp =
       [ "snicholls::crypto::errc::invalid_share", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a1ad1f4e0eca2b60a36a2e73be23c25d3", null ],
       [ "snicholls::crypto::errc::inconsistent_shares", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad8b055e99e130702c02a1ab87531fa8a", null ],
       [ "snicholls::crypto::errc::random_failed", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a09751c59029dac013e26c11dd7e30a85", null ],
-      [ "snicholls::crypto::errc::invalid_tweak", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f", null ]
+      [ "snicholls::crypto::errc::invalid_tweak", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a6257780ab3bc7fd00478e0c8227a995f", null ],
+      [ "snicholls::crypto::errc::invalid_psk", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625ad575bc9c58bf78099dd94cebff8fc0d8", null ],
+      [ "snicholls::crypto::errc::message_limit_reached", "group__crypto.html#ggaa314007c5b3658974966bfdaeb2c3625a4c6644406d1624a4d83c76186bef02c9", null ]
     ] ],
     [ "snicholls::crypto::to_string", "namespacesnicholls_1_1crypto.html#a62cbc3205a6e6e1bc673319f2d277e74", null ]
 ];

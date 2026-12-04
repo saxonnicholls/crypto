@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.7.0</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.0</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -185,11 +185,11 @@ Functions</h2></td></tr>
 <div class="line">    <span class="comment">// RFC 6979&#39;s published test key; a real key comes from a CSPRNG</span></div>
 <div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> key = p256::private_key::from_bytes(hex&lt;32&gt;(<span class="stringliteral">&quot;c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721&quot;</span>)).unwrap();</div>
 <div class="line">    <span class="keyword">const</span> p256::public_key pub = key.<a class="code hl_class" href="classsnicholls_1_1crypto_1_1p256_1_1public__key.html">public_key</a>();</div>
-<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> hash = sha256(<span class="stringliteral">&quot;sample&quot;</span>);                       <span class="comment">// for a JWS: SHA-256 of &quot;header.payload&quot;</span></div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> hash = <a class="code hl_enumvalue" href="group__lms.html#gga21f2ea951a54076a96fb07cbfbd55b92ad8d8a6d2e9e1fb99302b479a8fe540d4">sha256</a>(<span class="stringliteral">&quot;sample&quot;</span>);                       <span class="comment">// for a JWS: SHA-256 of &quot;header.payload&quot;</span></div>
 <div class="line">    <span class="keyword">const</span> p256::signature sig = p256::sign(key, hash);         <span class="comment">// RFC 6979: deterministic</span></div>
 <div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> jose = sig.jose();                              <span class="comment">// ES256&#39;s 64-byte r || s</span></div>
 <div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> ok = p256::verify(pub, hash, p256::signature::from_jose(jose));</div>
-<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> wrong = p256::verify(pub, sha256(<span class="stringliteral">&quot;other&quot;</span>), sig);   <span class="comment">// errc::invalid_signature</span></div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> wrong = p256::verify(pub, <a class="code hl_enumvalue" href="group__lms.html#gga21f2ea951a54076a96fb07cbfbd55b92ad8d8a6d2e9e1fb99302b479a8fe540d4">sha256</a>(<span class="stringliteral">&quot;other&quot;</span>), sig);   <span class="comment">// errc::invalid_signature</span></div>
 </div><!-- fragment --><dl class="section user"><dt>Performance</dt><dd></dd></dl>
 <p>See BENCHMARKS.md, <span class="tt">benchmarks/p256/ecdsa_benchmark.cpp</span>.</p>
 <dl class="section user"><dt>Tests and demos</dt><dd></dd></dl>

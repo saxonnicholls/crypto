@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['wordlist_2ehpp_0',['wordlist.hpp',['../wordlist_8hpp.html',1,'']]]
+  ['taproot_2ehpp_0',['taproot.hpp',['../taproot_8hpp.html',1,'']]],
+  ['tron_2ehpp_1',['tron.hpp',['../tron_8hpp.html',1,'']]]
 ];

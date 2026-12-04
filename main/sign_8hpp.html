@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.7.0</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.0</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -192,7 +192,7 @@ Functions</h2></td></tr>
 <div class="fragment"><div class="line">    <span class="keyword">namespace </span>rsa = <a class="code hl_namespace" href="namespacesnicholls_1_1crypto_1_1rsa.html">snicholls::crypto::rsa</a>;</div>
 <div class="line">    <span class="comment">// The DER of an unencrypted &quot;PRIVATE KEY&quot; (PEM&#39;s base64 decoded by the caller, into memory the caller wipes)</span></div>
 <div class="line">    <span class="keyword">auto</span> key = rsa::private_key::from_pkcs8_der(pkcs8);   <span class="comment">// checked, and proved by a signature, before it is a key</span></div>
-<div class="line">    std::vector&lt;std::uint8_t&gt; signature(key ? key-&gt;modulus_bytes() : 0);</div>
+<div class="line">    std::vector&lt;std::uint8_t&gt; <a class="code hl_typedef" href="group__slhdsa.html#gaf42573b97fc18cd131b08461d4ed6353">signature</a>(key ? key-&gt;modulus_bytes() : 0);</div>
 <div class="line">    <span class="keyword">const</span> <span class="keywordtype">bool</span> signed_ok = key &amp;&amp; rsa::sign_pkcs1v15_sha256(*key, message, signature).is_ok();   <span class="comment">// RS256</span></div>
 <div class="line">    <span class="keyword">const</span> <span class="keywordtype">bool</span> verifies = signed_ok &amp;&amp; rsa::verify_pkcs1v15_sha256(key-&gt;public_key(), message, signature).is_ok();</div>
 <div class="line">    <span class="comment">// One bit of the key changed: refused when it is read, never a key that signs wrongly</span></div>

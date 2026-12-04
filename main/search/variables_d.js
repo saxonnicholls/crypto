@@ -1,8 +1,5 @@
 var searchData=
 [
-  ['tag_5fsize_0',['tag_size',['../namespacesnicholls_1_1crypto_1_1aead.html#a42271e3b0bdf9660478812cf4ef158ac',1,'snicholls::crypto::aead']]],
-  ['tapscript_5fleaf_5fversion_1',['tapscript_leaf_version',['../group__secp256k1.html#gad71e571095c227efb1bd60117c699e67',1,'snicholls::crypto::secp256k1']]],
-  ['testnet_2',['testnet',['../namespacesnicholls_1_1crypto_1_1hd_1_1coin__type.html#a6da0ae0378bd85e4e2400c31b2df1986',1,'snicholls::crypto::hd::coin_type']]],
-  ['tron_3',['tron',['../namespacesnicholls_1_1crypto_1_1hd_1_1coin__type.html#a5e31313671fa5d0e24005953f0d5a7b2',1,'snicholls::crypto::hd::coin_type']]],
-  ['tron_5fversion_4',['tron_version',['../group__address.html#ga2aad7a0961e52c891bc53ebc45bb2b34',1,'snicholls::crypto::address']]]
+  ['oid_0',['oid',['../namespacesnicholls_1_1crypto_1_1composite_1_1mldsa65__ed25519.html#a8f8293cb26e503adc9f43d5e596b9990',1,'snicholls::crypto::composite::mldsa65_ed25519']]],
+  ['omega_1',['omega',['../structsnicholls_1_1crypto_1_1mldsa_1_1ml__dsa__44.html#a31c91b75cac4d84b9a3c800753a4be6a',1,'snicholls::crypto::mldsa::ml_dsa_44::omega'],['../structsnicholls_1_1crypto_1_1mldsa_1_1ml__dsa__65.html#af244b1f8c1970ee94270f3d75fb47969',1,'snicholls::crypto::mldsa::ml_dsa_65::omega'],['../structsnicholls_1_1crypto_1_1mldsa_1_1ml__dsa__87.html#a786c7f5715b593200244072a08698d4e',1,'snicholls::crypto::mldsa::ml_dsa_87::omega']]]
 ];

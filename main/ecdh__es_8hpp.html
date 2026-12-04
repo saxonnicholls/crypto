@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.7.0</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.0</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -216,7 +216,7 @@ Functions</h2></td></tr>
 <div class="line">    <span class="keyword">const</span> std::span&lt;const std::uint8_t&gt; aad(<span class="keyword">reinterpret_cast&lt;</span><span class="keyword">const </span>std::uint8_t*<span class="keyword">&gt;</span>(header.data()), header.size());</div>
 <div class="line">    <span class="keyword">const</span> std::array&lt;std::uint8_t, 5&gt; message{<span class="charliteral">&#39;h&#39;</span>, <span class="charliteral">&#39;e&#39;</span>, <span class="charliteral">&#39;l&#39;</span>, <span class="charliteral">&#39;l&#39;</span>, <span class="charliteral">&#39;o&#39;</span>};</div>
 <div class="line">    std::array&lt;std::uint8_t, 40&gt; encrypted_key{};</div>
-<div class="line">    std::array&lt;std::uint8_t, 5&gt; ciphertext{};</div>
+<div class="line">    std::array&lt;std::uint8_t, 5&gt; <a class="code hl_typedef" href="group__kem.html#ga2af53479a0dae47366e25a551dd15db3">ciphertext</a>{};</div>
 <div class="line">    <span class="keyword">const</span> <span class="keywordtype">bool</span> wrapped = <a class="code hl_function" href="group__aead.html#ga8159cb23030d3b7e4d80d13c2d16b538">aead::aes256_key_wrap</a>(kek_sender.reveal(), content_key, encrypted_key).is_ok();</div>
 <div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> <a class="code hl_typedef" href="namespacesnicholls_1_1crypto_1_1aead.html#a6416b3a47fa4d034458c765b733ea95e">tag</a> = <a class="code hl_function" href="group__aead.html#ga96d9d4108a70983af8482e0bc2b0c7a5">aead::aes256_gcm_seal</a>(content_key, iv, aad, message, ciphertext).unwrap();</div>
 <div class="line"> </div>
