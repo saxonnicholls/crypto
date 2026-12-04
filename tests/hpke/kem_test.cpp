@@ -54,7 +54,16 @@ constexpr bool rfc9180_a2_at_compile_time()
     const auto e = x25519_kem::encap(*pk, ikm_e);
     return e.is_ok() && e->enc == enc && ct::equal(e->shared_secret.reveal(), shared_secret);
 }
+// MSVC's constant evaluator gets this vector wrong (19.5x; the cause is not yet known), so there it is checked at
+// run time only, by the test below, which every compiler runs
+#if !(defined(_MSC_VER) && !defined(__clang__))
 static_assert(rfc9180_a2_at_compile_time(), "RFC 9180 A.2.1's encapsulation, in a constant expression");
+#endif
+
+TEST(CryptoHpkeKem, Rfc9180A2EncapsulatesAtRunTimeAsInTheConstantExpression)
+{
+    EXPECT_TRUE(rfc9180_a2_at_compile_time());
+}
 
 // LabeledExtract is HKDF-Extract over the labelled input, whole or in two parts: core's own function on the same bytes
 constexpr bool labeled_extract_is_cores_hkdf_extract()

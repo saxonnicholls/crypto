@@ -15,8 +15,8 @@ A constant-time fix for AArch64 built with Clang. Upgrade from 0.8.0 if you buil
 
 - The MSVC build: two private constructors that MSVC refuses during constant evaluation (`secp256k1/field.hpp`,
   `mldsa/ml_dsa.hpp`, where MSVC alone is given the empty key's constructor) and two narrowing warnings in the HQC
-  tests. Known and open: MSVC's constant evaluator fails the RFC 9180 vector at compile time; the vector is checked
-  at run time there.
+  tests. Known and open: MSVC's constant evaluator gets HPKE's RFC 9180 vectors wrong at compile time (the cause is
+  not yet known); they are checked at run time there, and the Windows leg of CI is not yet green.
 
 ### Tests
 
