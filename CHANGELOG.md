@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (to be 0.9.0)
+
+### Added
+
+- `compare/` and `make compare`: the library timed beside libsecp256k1, libsodium and OpenSSL on the same inputs, in
+  one process in the oracle image; `COMPARISON.md` is generated from it. secp256k1 (public key, ECDSA sign, verify
+  and recover, BIP-340 sign and verify), Ed25519, X25519, P-256 (ECDSA, ECDH), RSA-2048 (RS256) and the two AEADs
+  at three sizes. The libraries are made to agree before anything is timed. Test-only
+  (`-DSNICHOLLS_CRYPTO_BUILD_COMPARE=ON`): `snicholls::crypto` links none of them.
+
 ## 0.8.3 (2026-12-15)
 
 core v0.35.0: pins snicholls-core at v0.35.0 (still required at 0.23.1 or later); tooling stays at v0.3.2. No
