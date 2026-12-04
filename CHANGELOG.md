@@ -13,6 +13,11 @@ A constant-time fix for AArch64 built with Clang. Upgrade from 0.8.0 if you buil
   which costs AES-GCM about 40% of its speed.
   Found by the secret-marking check on CI's Linux ARM64 Clang leg, which 0.8.0's local gate did not run.
 
+- The MSVC build: two private constructors that MSVC refuses during constant evaluation (`secp256k1/field.hpp`,
+  `mldsa/ml_dsa.hpp`, where MSVC alone is given the empty key's constructor) and two narrowing warnings in the HQC
+  tests. Known and open: MSVC's constant evaluator fails the RFC 9180 vector at compile time; the vector is checked
+  at run time there.
+
 ### Tests
 
 - `tests/ct/secret_marking.cpp`: HQC-5 joins HQC-1 and HQC-3. The HPKE paths' own check of a result was reported
