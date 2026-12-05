@@ -6,9 +6,15 @@ involved. Part of the snicholls libraries; it depends on snicholls-core and noth
 > **Status: experimental (0.8.0). Not independently audited. Do not use it to secure funds yet.**
 > Scrutiny is welcome: report vulnerabilities privately as SECURITY.md describes.
 
+> **December 2026: the post-quantum code is now open source.** ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA
+> (FIPS 205), with X-Wing, HPKE, composite ML-DSA, HQC, and LMS/HSS and Falcon verification: header-only C++20,
+> no heap allocation, nothing thrown, constant-time on secret data. It was built for internal use and has **not been
+> independently audited**. Pull requests are welcome, and security researchers are invited to report findings
+> privately (SECURITY.md). Why now: see [the announcement](https://github.com/saxonnicholls/crypto/discussions/2).
+
 **Documentation:** every public entity is documented in Doxygen, with the design, guarantees, errors, examples
 (compiled from the demos), performance and known issues of each header. Build it with `make docs` and open
-`build-docs/docs/html/index.html`. Once the repository is public, CI will publish it at
+`build-docs/docs/html/index.html`. CI publishes it at
 <https://saxonnicholls.github.io/crypto/>, as core's is at <https://saxonnicholls.github.io/core/>: the newest
 release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/main/`.
 
@@ -138,7 +144,7 @@ the curve, high-S and malleable signatures, invalid DER, small-order points in e
 malformed paths and mnemonics), the Python and Rust oracles joining through the same JSON-lines processes. CI runs
 each target briefly on every push and for an hour nightly; a divergence fails with a minimised reproducer, committed
 as a regression test. `fuzz/cryptofuzz/` is a [Cryptofuzz](https://github.com/MozillaSecurity/cryptofuzz) module,
-ready for OSS-Fuzz once the repository is public.
+ready for OSS-Fuzz now that the repository is public.
 
 Earlier, from a scratch folder and not part of the repository's tests: 19,566 comparisons with an earlier in-house
 implementation (secp256k1 keys, ECDSA and recovery, BIP-32, SLIP-10, Ed25519, BIP-39) and 57,334 on the address
