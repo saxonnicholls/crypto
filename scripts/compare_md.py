@@ -15,7 +15,7 @@ import json
 import pathlib
 
 OURS = "snicholls"
-ORDER = ["libsecp256k1", "libsodium", "OpenSSL"]
+ORDER = ["libsecp256k1", "libsodium", "OpenSSL", "liboqs"]
 
 
 def duration(ns):
@@ -48,9 +48,9 @@ def main():
         "# Comparison with other libraries",
         "",
         "The same operation on the same inputs, in one process on one machine: this library beside libsecp256k1,",
-        "libsodium and OpenSSL. Before anything is timed the libraries are made to agree, byte for byte where the",
-        "operation is deterministic and by verifying each other's signature where it is not; a disagreement refuses",
-        "the run (`compare/compare.cpp`).",
+        "libsodium, OpenSSL and liboqs. Before anything is timed the libraries are made to agree, byte for byte where",
+        "the operation is deterministic and by verifying each other's signature where it is not; a disagreement",
+        "refuses the run (`compare/compare.cpp`). HQC is the one exception, explained below.",
         "",
         "**This file is generated.** Do not edit it: run `make compare` and commit the result.",
         "",
@@ -60,7 +60,13 @@ def main():
         "  long, 0.50x half as long.",
         "- The other libraries use hand-written assembly and vector instructions for these operations where they have",
         "  them (OpenSSL's AES-GCM, ChaCha20, P-256 and RSA; libsodium's ChaCha20 and Curve25519; libsecp256k1's field",
-        "  arithmetic). This library is portable C++ with none, and every secret path in it is constant time.",
+        "  arithmetic; liboqs's AVX2 or NEON code for ML-KEM and ML-DSA, chosen at run time, and OpenSSL's SHA-2",
+        "  under its SLH-DSA). This library is portable C++ with none, and every secret path in it is constant time.",
+        "- **HQC is timed, not matched.** It is not a standard yet: this library follows version 5.1 of its",
+        "  specification (2026-11-09) and liboqs 0.16.0 the version of 2025-08-22, so neither opens the other's",
+        "  ciphertext. The parameters, the sizes and the work are the same.",
+        "- ML-DSA signing is hedged in both libraries: the number of rejected attempts varies, and the time is the",
+        "  mean. liboqs's key generation and HQC encapsulation draw their randomness inside the timed call.",
         "- The numbers are from a container, so they rank and give ratios; they are not a machine's best.",
         "",
         "| | |",

@@ -18,7 +18,7 @@
 #                        (fuzz/run.sh; fuzz/run.sh 3600 for an hour each)
 #   make single-include  single_include/snicholls_crypto.hpp, the whole library (core included) in one file, for this
 #                        commit (git-ignored; each release attaches its own; every build also compiles one)
-#   make compare         the library timed beside libsecp256k1, libsodium and OpenSSL in the oracle image,
+#   make compare         the library timed beside libsecp256k1, libsodium, OpenSSL and liboqs in the oracle image,
 #                        results written to COMPARISON.md (compare/run.sh)
 #   make benchmarks      every benchmark in Release, results written to BENCHMARKS.md
 #                        (scripts/benchmarks_md.py; --filter for one file)

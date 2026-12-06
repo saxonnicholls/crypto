@@ -5,14 +5,18 @@
 //  Copyright 2010-2026 Saxon Herschel Nicholls
 //
 //  The library timed beside the known ones, on the same inputs: libsecp256k1 (secp256k1), libsodium (Ed25519,
-//  X25519, ChaCha20-Poly1305, AES-256-GCM) and OpenSSL (Ed25519, X25519, P-256, RSA, the two AEADs). Test-only,
+//  X25519, ChaCha20-Poly1305, AES-256-GCM), OpenSSL (Ed25519, X25519, P-256, RSA, the two AEADs) and liboqs
+//  (ML-KEM-768, HQC-3, ML-DSA-65, SLH-DSA-SHA2-128f). Test-only,
 //  built with -DSNICHOLLS_CRYPTO_BUILD_COMPARE=ON in the oracle image; compare/run.sh runs it and
 //  scripts/compare_md.py writes COMPARISON.md from its output.
 //
 //  A benchmark is named <Operation>/<library>, with /<bytes> after it for the AEADs. Before anything is timed the
 //  libraries are made to agree: byte for byte where the operation is deterministic (RFC 6979 and BIP-340
 //  signatures, Ed25519, the shared secrets, the AEADs' ciphertext and tag, RSA PKCS#1 v1.5), and by verifying each
-//  other's signature where it is not (OpenSSL's ECDSA nonces are random). A disagreement refuses the run.
+//  other's signature where it is not (OpenSSL's ECDSA nonces are random). The post-quantum ones: ML-KEM's keys,
+//  ciphertext and secret byte for byte from the same seeds; ML-DSA and SLH-DSA by each side verifying the other's
+//  signature. A disagreement refuses the run. HQC is the one exception, stated at its check: the two libraries
+//  follow different versions of a specification that is not yet a standard.
 //
 //  What is compared is what an application calls. Each library keeps its own key object, made once outside the
 //  timed loop; the work inside the loop is one operation.
@@ -22,16 +26,21 @@
 #include <snicholls/crypto/curve25519/ed25519.hpp>
 #include <snicholls/crypto/curve25519/x25519.hpp>
 #include <snicholls/crypto/detail/hashes.hpp>
+#include <snicholls/crypto/hqc/hqc.hpp>
+#include <snicholls/crypto/mldsa/ml_dsa.hpp>
+#include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
 #include <snicholls/crypto/p256/ecdsa.hpp>
 #include <snicholls/crypto/rsa/sign.hpp>
 #include <snicholls/crypto/secp256k1/ecdsa.hpp>
 #include <snicholls/crypto/secp256k1/schnorr.hpp>
+#include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 #include <snicholls/crypto/test/hex.hpp>
 #include <snicholls/crypto/test/rsa_test_key.hpp>
 
 #include <benchmark/benchmark.h>
 
+#include <oqs/oqs.h>
 #include <openssl/bn.h>
 #include <openssl/ec.h>
 #include <openssl/ecdh.h>
@@ -49,6 +58,8 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <memory>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -570,6 +581,283 @@ void Aes256GcmSeal_OpenSSL(benchmark::State& state)
     state.SetBytesProcessed(state.iterations() * state.range(0));
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The post-quantum algorithms: this library and liboqs
+// ---------------------------------------------------------------------------------------------------------------
+
+// Published seeds only: NIST's ACVP key generation vectors (ML-KEM test 26, SLH-DSA test 21), the HQC reference
+// release's first known-answer test, and a constant for ML-DSA
+constexpr auto mlkem_d = hex<32>("662f991d44c84d2580dd89393968ec2ddd33b905195c3596ec5293cd714f78cb");
+constexpr auto mlkem_z = hex<32>("c843f5583d31b7593c28859da3a127764d124352b6a7cc5b87d74ffc22894e05");
+constexpr auto mlkem_m = hex<32>("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+constexpr auto hqc_seed = hex<32>("7c9935a0b07694aa0c6d10e4db6b1add2fd81a25ccb148032dcd739936737f2d");
+constexpr auto hqc_m = hex<24>("8626ed79d451140800e03b59b956f8210e556067407d13dc");
+constexpr auto hqc_salt = hex<16>("147c03f7a5bebba406c8fae1874d7f13");
+constexpr auto mldsa_seed = hex<32>("2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a");
+constexpr auto slh_sk_seed = hex<16>("e5a7e79dc46b94bde6cbffc93ecad53c");
+constexpr auto slh_sk_prf = hex<16>("2598a43798e5e2b37ce6554ee2e0b94a");
+constexpr auto slh_pk_seed = hex<16>("0fe9f62e3bfe273ba8e205bf8b4d8e24");
+
+using slh_set = c::slhdsa::sha2_128f;
+using dsa_set = c::mldsa::ml_dsa_65;
+
+// A liboqs key encapsulation mechanism with a key pair of its own making
+struct oqs_kem {
+    OQS_KEM* kem;
+    std::vector<std::uint8_t> pk, sk, ct, ss;
+
+    explicit oqs_kem(const char* name) : kem(OQS_KEM_new(name))
+    {
+        if (kem == nullptr) {
+            std::fprintf(stderr, "compare: liboqs was built without %s\n", name);
+            std::exit(1);
+        }
+        pk.resize(kem->length_public_key);
+        sk.resize(kem->length_secret_key);
+        ct.resize(kem->length_ciphertext);
+        ss.resize(kem->length_shared_secret);
+        (void)OQS_KEM_keypair(kem, pk.data(), sk.data());
+        (void)OQS_KEM_encaps(kem, ct.data(), ss.data(), pk.data());
+    }
+    oqs_kem(const oqs_kem&) = delete;
+    oqs_kem& operator=(const oqs_kem&) = delete;
+    ~oqs_kem() { OQS_KEM_free(kem); }
+};
+
+// A liboqs signature scheme with a key pair of its own making and its signature of the message
+struct oqs_sig {
+    OQS_SIG* sig;
+    std::vector<std::uint8_t> pk, sk, signature;
+
+    explicit oqs_sig(const char* name) : sig(OQS_SIG_new(name))
+    {
+        if (sig == nullptr) {
+            std::fprintf(stderr, "compare: liboqs was built without %s\n", name);
+            std::exit(1);
+        }
+        pk.resize(sig->length_public_key);
+        sk.resize(sig->length_secret_key);
+        signature.resize(sig->length_signature);
+        (void)OQS_SIG_keypair(sig, pk.data(), sk.data());
+        std::size_t n = signature.size();
+        (void)OQS_SIG_sign(sig, signature.data(), &n, message().data(), message().size(), sk.data());
+        signature.resize(n);
+    }
+    oqs_sig(const oqs_sig&) = delete;
+    oqs_sig& operator=(const oqs_sig&) = delete;
+    ~oqs_sig() { OQS_SIG_free(sig); }
+};
+
+void MlKem768KeyGen_snicholls(benchmark::State& state)
+{
+    for (auto _ : state) {
+        auto pair = c::mlkem::keygen_internal<3>(mlkem_d, mlkem_z);
+        benchmark::DoNotOptimize(pair);
+    }
+}
+void MlKem768KeyGen_liboqs(benchmark::State& state)
+{
+    oqs_kem k(OQS_KEM_alg_ml_kem_768);
+    std::array<std::uint8_t, 64> seed{};
+    std::copy(mlkem_d.begin(), mlkem_d.end(), seed.begin());
+    std::copy(mlkem_z.begin(), mlkem_z.end(), seed.begin() + 32);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_KEM_keypair_derand(k.kem, k.pk.data(), k.sk.data(), seed.data()));
+        benchmark::DoNotOptimize(k.sk.data());
+    }
+}
+void MlKem768Encapsulate_snicholls(benchmark::State& state)
+{
+    const auto pair = c::mlkem::keygen_internal<3>(mlkem_d, mlkem_z);
+    for (auto _ : state) {
+        auto sent = c::mlkem::encaps_internal(pair.ek, mlkem_m);
+        benchmark::DoNotOptimize(sent);
+    }
+}
+void MlKem768Encapsulate_liboqs(benchmark::State& state)
+{
+    oqs_kem k(OQS_KEM_alg_ml_kem_768);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_KEM_encaps_derand(k.kem, k.ct.data(), k.ss.data(), k.pk.data(), mlkem_m.data()));
+        benchmark::DoNotOptimize(k.ss.data());
+    }
+}
+void MlKem768Decapsulate_snicholls(benchmark::State& state)
+{
+    const auto pair = c::mlkem::keygen_internal<3>(mlkem_d, mlkem_z);
+    const auto sent = c::mlkem::encaps_internal(pair.ek, mlkem_m);
+    for (auto _ : state) {
+        auto secret = c::mlkem::decaps(pair.dk, sent.ct);
+        benchmark::DoNotOptimize(secret);
+    }
+}
+void MlKem768Decapsulate_liboqs(benchmark::State& state)
+{
+    oqs_kem k(OQS_KEM_alg_ml_kem_768);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_KEM_decaps(k.kem, k.ss.data(), k.ct.data(), k.sk.data()));
+        benchmark::DoNotOptimize(k.ss.data());
+    }
+}
+
+void Hqc3KeyGen_snicholls(benchmark::State& state)
+{
+    const c::secret_bytes<32> seed(hqc_seed);
+    for (auto _ : state) {
+        auto pair = c::hqc::generate_key_pair<c::hqc::hqc_3>(seed);
+        benchmark::DoNotOptimize(pair);
+    }
+}
+void Hqc3KeyGen_liboqs(benchmark::State& state)
+{
+    oqs_kem k(OQS_KEM_alg_hqc_3);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_KEM_keypair(k.kem, k.pk.data(), k.sk.data()));
+        benchmark::DoNotOptimize(k.sk.data());
+    }
+}
+void Hqc3Encapsulate_snicholls(benchmark::State& state)
+{
+    const auto pair = c::hqc::generate_key_pair<c::hqc::hqc_3>(c::secret_bytes<32>(hqc_seed));
+    const c::secret_bytes<24> m(hqc_m);
+    for (auto _ : state) {
+        auto sent = c::hqc::encapsulate(pair.ek, m, hqc_salt);
+        benchmark::DoNotOptimize(sent);
+    }
+}
+void Hqc3Encapsulate_liboqs(benchmark::State& state)
+{
+    oqs_kem k(OQS_KEM_alg_hqc_3);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_KEM_encaps(k.kem, k.ct.data(), k.ss.data(), k.pk.data()));
+        benchmark::DoNotOptimize(k.ss.data());
+    }
+}
+void Hqc3Decapsulate_snicholls(benchmark::State& state)
+{
+    const auto pair = c::hqc::generate_key_pair<c::hqc::hqc_3>(c::secret_bytes<32>(hqc_seed));
+    const auto sent = c::hqc::encapsulate(pair.ek, c::secret_bytes<24>(hqc_m), hqc_salt);
+    for (auto _ : state) {
+        auto secret = c::hqc::decapsulate(pair.dk, sent.unwrap().ciphertext);
+        benchmark::DoNotOptimize(secret);
+    }
+}
+void Hqc3Decapsulate_liboqs(benchmark::State& state)
+{
+    oqs_kem k(OQS_KEM_alg_hqc_3);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_KEM_decaps(k.kem, k.ss.data(), k.ct.data(), k.sk.data()));
+        benchmark::DoNotOptimize(k.ss.data());
+    }
+}
+
+void MlDsa65KeyGen_snicholls(benchmark::State& state)
+{
+    for (auto _ : state) {
+        auto key = c::mldsa::private_key<dsa_set>::from_seed(mldsa_seed);
+        benchmark::DoNotOptimize(key);
+    }
+}
+void MlDsa65KeyGen_liboqs(benchmark::State& state)
+{
+    oqs_sig s(OQS_SIG_alg_ml_dsa_65);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_SIG_keypair(s.sig, s.pk.data(), s.sk.data()));
+        benchmark::DoNotOptimize(s.sk.data());
+    }
+}
+// Both sign hedged, the standard's default: the number of rejected attempts varies with the randomness, and the
+// time is the mean over them
+void MlDsa65Sign_snicholls(benchmark::State& state)
+{
+    const auto key = c::mldsa::private_key<dsa_set>::from_seed(mldsa_seed);
+    std::array<std::uint8_t, 32> rnd{};
+    std::uint64_t counter = 0;
+    for (auto _ : state) {
+        ++counter;
+        for (std::size_t i = 0; i < 8; ++i)
+            rnd[i] = static_cast<std::uint8_t>(counter >> (8 * i));
+        auto sig = c::mldsa::sign(key, message(), {}, rnd);
+        benchmark::DoNotOptimize(sig);
+    }
+}
+void MlDsa65Sign_liboqs(benchmark::State& state)
+{
+    oqs_sig s(OQS_SIG_alg_ml_dsa_65);
+    for (auto _ : state) {
+        std::size_t n = s.signature.size();
+        benchmark::DoNotOptimize(OQS_SIG_sign(s.sig, s.signature.data(), &n, message().data(), message().size(), s.sk.data()));
+        benchmark::DoNotOptimize(s.signature.data());
+    }
+}
+void MlDsa65Verify_snicholls(benchmark::State& state)
+{
+    const auto key = c::mldsa::private_key<dsa_set>::from_seed(mldsa_seed);
+    const auto sig = c::mldsa::sign_deterministic(key, message(), {});
+    for (auto _ : state) {
+        auto ok = c::mldsa::verify(key.public_key(), message(), {}, sig.unwrap());
+        benchmark::DoNotOptimize(ok);
+    }
+}
+void MlDsa65Verify_liboqs(benchmark::State& state)
+{
+    oqs_sig s(OQS_SIG_alg_ml_dsa_65);
+    for (auto _ : state)
+        benchmark::DoNotOptimize(OQS_SIG_verify(s.sig, message().data(), message().size(), s.signature.data(), s.signature.size(), s.pk.data()));
+}
+
+void SlhDsaSha2128fKeyGen_snicholls(benchmark::State& state)
+{
+    for (auto _ : state) {
+        auto key = c::slhdsa::keygen_internal<slh_set>(slh_sk_seed, slh_sk_prf, slh_pk_seed);
+        benchmark::DoNotOptimize(key);
+    }
+}
+void SlhDsaSha2128fKeyGen_liboqs(benchmark::State& state)
+{
+    oqs_sig s(OQS_SIG_alg_slh_dsa_pure_sha2_128f);
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(OQS_SIG_keypair(s.sig, s.pk.data(), s.sk.data()));
+        benchmark::DoNotOptimize(s.sk.data());
+    }
+}
+void SlhDsaSha2128fSign_snicholls(benchmark::State& state)
+{
+    const auto key = c::slhdsa::keygen_internal<slh_set>(slh_sk_seed, slh_sk_prf, slh_pk_seed);
+    const auto sig = std::make_unique<c::slhdsa::signature<slh_set>>();
+    for (auto _ : state) {
+        auto ok = c::slhdsa::sign_deterministic(key, message(), {}, *sig);
+        benchmark::DoNotOptimize(ok);
+        benchmark::DoNotOptimize(sig->data());
+    }
+}
+void SlhDsaSha2128fSign_liboqs(benchmark::State& state)
+{
+    oqs_sig s(OQS_SIG_alg_slh_dsa_pure_sha2_128f);
+    for (auto _ : state) {
+        std::size_t n = s.signature.size();
+        benchmark::DoNotOptimize(OQS_SIG_sign(s.sig, s.signature.data(), &n, message().data(), message().size(), s.sk.data()));
+        benchmark::DoNotOptimize(s.signature.data());
+    }
+}
+void SlhDsaSha2128fVerify_snicholls(benchmark::State& state)
+{
+    const auto key = c::slhdsa::keygen_internal<slh_set>(slh_sk_seed, slh_sk_prf, slh_pk_seed);
+    const auto sig = std::make_unique<c::slhdsa::signature<slh_set>>();
+    (void)c::slhdsa::sign_deterministic(key, message(), {}, *sig);
+    const auto pk = key.public_key();
+    for (auto _ : state) {
+        auto ok = c::slhdsa::verify(pk, message(), *sig, {});
+        benchmark::DoNotOptimize(ok);
+    }
+}
+void SlhDsaSha2128fVerify_liboqs(benchmark::State& state)
+{
+    oqs_sig s(OQS_SIG_alg_slh_dsa_pure_sha2_128f);
+    for (auto _ : state)
+        benchmark::DoNotOptimize(OQS_SIG_verify(s.sig, message().data(), message().size(), s.signature.data(), s.signature.size(), s.pk.data()));
+}
+
 #define SNICHOLLS_CRYPTO_COMPARE(operation, library) BENCHMARK(operation##_##library)->Name(#operation "/" #library)
 
 SNICHOLLS_CRYPTO_COMPARE(Secp256k1PublicKey, snicholls);
@@ -609,6 +897,30 @@ SNICHOLLS_CRYPTO_COMPARE(ChaCha20Poly1305Seal, OpenSSL)->Arg(64)->Arg(1024)->Arg
 SNICHOLLS_CRYPTO_COMPARE(Aes256GcmSeal, snicholls)->Arg(64)->Arg(1024)->Arg(16384);
 SNICHOLLS_CRYPTO_COMPARE(Aes256GcmSeal, libsodium)->Arg(64)->Arg(1024)->Arg(16384);
 SNICHOLLS_CRYPTO_COMPARE(Aes256GcmSeal, OpenSSL)->Arg(64)->Arg(1024)->Arg(16384);
+SNICHOLLS_CRYPTO_COMPARE(MlKem768KeyGen, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(MlKem768KeyGen, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(MlKem768Encapsulate, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(MlKem768Encapsulate, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(MlKem768Decapsulate, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(MlKem768Decapsulate, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(Hqc3KeyGen, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(Hqc3KeyGen, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(Hqc3Encapsulate, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(Hqc3Encapsulate, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(Hqc3Decapsulate, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(Hqc3Decapsulate, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(MlDsa65KeyGen, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(MlDsa65KeyGen, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(MlDsa65Sign, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(MlDsa65Sign, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(MlDsa65Verify, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(MlDsa65Verify, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(SlhDsaSha2128fKeyGen, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(SlhDsaSha2128fKeyGen, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(SlhDsaSha2128fSign, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(SlhDsaSha2128fSign, liboqs);
+SNICHOLLS_CRYPTO_COMPARE(SlhDsaSha2128fVerify, snicholls);
+SNICHOLLS_CRYPTO_COMPARE(SlhDsaSha2128fVerify, liboqs);
 
 // ---------------------------------------------------------------------------------------------------------------
 // The libraries agree before anything is timed
@@ -744,6 +1056,75 @@ void check_aeads()
     EVP_CIPHER_CTX_free(ctx);
 }
 
+bool same(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b)
+{
+    return std::equal(a.begin(), a.end(), b.begin(), b.end());
+}
+
+void check_post_quantum()
+{
+    // ML-KEM-768: the same seeds give the same keys, the same m the same ciphertext and secret
+    {
+        oqs_kem k(OQS_KEM_alg_ml_kem_768);
+        const auto pair = c::mlkem::keygen_internal<3>(mlkem_d, mlkem_z);
+        const auto sent = c::mlkem::encaps_internal(pair.ek, mlkem_m);
+        std::array<std::uint8_t, 64> seed{};
+        std::copy(mlkem_d.begin(), mlkem_d.end(), seed.begin());
+        std::copy(mlkem_z.begin(), mlkem_z.end(), seed.begin() + 32);
+        const bool derand = k.kem->length_keypair_seed == 64 && k.kem->length_encaps_seed == 32 &&
+                            OQS_KEM_keypair_derand(k.kem, k.pk.data(), k.sk.data(), seed.data()) == OQS_SUCCESS &&
+                            OQS_KEM_encaps_derand(k.kem, k.ct.data(), k.ss.data(), k.pk.data(), mlkem_m.data()) == OQS_SUCCESS;
+        agree(derand && same(pair.ek.bytes(), k.pk) && same(pair.dk.reveal(), k.sk), "the ML-KEM-768 key pair");
+        agree(derand && same(sent.ct, k.ct) && same(sent.shared_secret.reveal(), k.ss), "the ML-KEM-768 ciphertext and shared secret");
+        std::vector<std::uint8_t> theirs(32);
+        agree(OQS_KEM_decaps(k.kem, theirs.data(), sent.ct.data(), k.sk.data()) == OQS_SUCCESS &&
+                  same(c::mlkem::decaps(pair.dk, sent.ct).reveal(), theirs),
+              "ML-KEM-768 decapsulation");
+    }
+    // HQC-3 is the exception to the rule. HQC is not a standard yet, and the two libraries follow different
+    // versions of the HQC team's specification: this library version 5.1 (2026-11-09), liboqs 0.16.0 the one of
+    // 2025-08-22, before GF(2^8) became the field of AES. The sizes and the parameters are the same and the work
+    // is the same, but neither opens the other's ciphertext; so each is checked against itself, and the sizes
+    // against each other
+    {
+        oqs_kem k(OQS_KEM_alg_hqc_3);
+        const auto pair = c::hqc::generate_key_pair<c::hqc::hqc_3>(c::secret_bytes<32>(hqc_seed));
+        const auto sent = c::hqc::encapsulate(pair.ek, c::secret_bytes<24>(hqc_m), hqc_salt);
+        std::vector<std::uint8_t> ss(k.ss.size());
+        agree(pair.ek.bytes.size() == k.pk.size() && c::hqc::ciphertext<c::hqc::hqc_3>::size_bytes == k.ct.size(),
+              "HQC-3's key and ciphertext sizes");
+        agree(sent.is_ok() && c::hqc::decapsulate(pair.dk, sent.unwrap().ciphertext) == sent.unwrap().shared_secret,
+              "HQC-3: this library decapsulates its own ciphertext");
+        agree(OQS_KEM_decaps(k.kem, ss.data(), k.ct.data(), k.sk.data()) == OQS_SUCCESS && ss == k.ss,
+              "HQC-3: liboqs decapsulates its own ciphertext");
+    }
+    // ML-DSA-65: each verifies the other's signature (an empty context)
+    {
+        oqs_sig s(OQS_SIG_alg_ml_dsa_65);
+        const auto key = c::mldsa::private_key<dsa_set>::from_seed(mldsa_seed);
+        const auto ours = c::mldsa::sign_deterministic(key, message(), {});
+        agree(ours.is_ok() && OQS_SIG_verify(s.sig, message().data(), message().size(), ours.unwrap().bytes.data(), ours.unwrap().bytes.size(),
+                                             key.public_key().bytes.data()) == OQS_SUCCESS,
+              "this library's ML-DSA-65 signature, verified by liboqs");
+        const auto pk = c::mldsa::public_key<dsa_set>::from_bytes(s.pk);
+        const auto sig = c::mldsa::signature<dsa_set>::from_bytes(s.signature);
+        agree(pk.is_ok() && sig.is_ok() && c::mldsa::verify(pk.unwrap(), message(), {}, sig.unwrap()).is_ok(),
+              "liboqs's ML-DSA-65 signature, verified by this library");
+    }
+    // SLH-DSA-SHA2-128f: the same
+    {
+        oqs_sig s(OQS_SIG_alg_slh_dsa_pure_sha2_128f);
+        const auto key = c::slhdsa::keygen_internal<slh_set>(slh_sk_seed, slh_sk_prf, slh_pk_seed);
+        const auto ours = std::make_unique<c::slhdsa::signature<slh_set>>();
+        agree(c::slhdsa::sign_deterministic(key, message(), {}, *ours).is_ok() &&
+                  OQS_SIG_verify(s.sig, message().data(), message().size(), ours->data(), ours->size(), key.public_key().bytes.data()) == OQS_SUCCESS,
+              "this library's SLH-DSA-SHA2-128f signature, verified by liboqs");
+        const auto pk = c::slhdsa::public_key<slh_set>::from_bytes(s.pk);
+        agree(pk.is_ok() && c::slhdsa::verify(pk.unwrap(), message(), s.signature, {}).is_ok(),
+              "liboqs's SLH-DSA-SHA2-128f signature, verified by this library");
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -756,6 +1137,7 @@ int main(int argc, char** argv)
     check_curve25519();
     check_p256_and_rsa();
     check_aeads();
+    check_post_quantum();
     if (disagreements != 0) {
         std::fprintf(stderr, "compare: refusing to time libraries that disagree\n");
         return 1;
