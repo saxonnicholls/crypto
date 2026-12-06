@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.8.1 (2026-12-04)
+
+A constant-time fix for AArch64 built with Clang. Upgrade from 0.8.0 if you build for that target.
+
+### Fixed
+
+- `detail/aes.hpp`, `gf256_mul`: Clang 18 on AArch64 compiled the two bit masks of the GF(2^8) multiplication into
+  branches on the bit (`tbz`), so HQC decapsulation's Reed-Solomon decoder branched on secret data there. The bits
+  now pass through `ct::value_barrier` before they become masks. GCC on AArch64 and every x86-64 build were not
+  affected; AES, which shares the function, showed no finding on any target and is covered by the same change,
+  which costs AES-GCM about 40% of its speed.
+  Found by the secret-marking check on CI's Linux ARM64 Clang leg, which 0.8.0's local gate did not run.
+
+- The MSVC build: two private constructors that MSVC refuses during constant evaluation (`secp256k1/field.hpp`,
+  `mldsa/ml_dsa.hpp`, where MSVC alone is given the empty key's constructor) and two narrowing warnings in the HQC
+  tests. Known and open: MSVC's constant evaluator gets HPKE's RFC 9180 vectors wrong at compile time (the cause is
+  not yet known); they are checked at run time there, and the Windows leg of CI is not yet green.
+
+### Tests
+
+- `tests/ct/secret_marking.cpp`: HQC-5 joins HQC-1 and HQC-3. The HPKE paths' own check of a result was reported
+  under Clang on AArch64 (a finding in the test, not in the library): a result that holds no value has bytes
+  nothing wrote, and the compiler compared the whole object. The test now makes such a result public before asking
+  it, and `make_public` makes the compiler read the value again from memory.
+- `scripts/test_ubuntu.sh --arm64` now also builds the secret-marking check with Clang on ARM64 and runs it.
+
 ## 0.8.0 (2026-12-03)
 
 Post-quantum cryptography: key encapsulation, signatures and hybrid public-key encryption. Additive: nine new areas

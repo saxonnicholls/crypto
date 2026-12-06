@@ -50,6 +50,7 @@
 #include <snicholls/crypto/slhdsa/slh_dsa.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -63,10 +64,25 @@ void mark_secret(T& x)
     VALGRIND_MAKE_MEM_UNDEFINED(&x, sizeof x);
 }
 
+// The empty statement that follows the request tells the compiler that memory may have changed, so that x is read
+// again from memory, which is now defined. Without it a copy of x kept in a register stays undefined for memcheck
+// and a later branch on it is reported (Clang on AArch64 kept one, in the HPKE paths)
 template <class T>
 void make_public(T& x)
 {
     VALGRIND_MAKE_MEM_DEFINED(&x, sizeof x);
+    __asm__ volatile("" : : "r"(&x) : "memory");
+}
+
+// Whether an operation succeeded, where that is public (a seal's lengths, a tag that was checked). A result that
+// holds no value has bytes nothing wrote, and they can be what a secret left in a register: comparing the whole
+// object, as Clang on AArch64 does, is then a branch on undefined bytes for memcheck. The object is made public
+// before it is asked
+template <class R>
+bool public_outcome(R result)
+{
+    make_public(result);
+    return result.is_ok();
 }
 
 int failures = 0;
@@ -427,9 +443,9 @@ void hpke_suite_paths(const char* what)
         std::array<std::uint8_t, 50 + 16> ciphertext{};
         std::array<std::uint8_t, 50> opened{};
         for (int n = 0; n < 2; ++n) {   // two messages: the nonce of the second has the sequence number in it
-            const bool sealed = sent->context.seal(aad, message, ciphertext).is_ok();
+            const bool sealed = public_outcome(sent->context.seal(aad, message, ciphertext));
             make_public(ciphertext);
-            const bool was_opened = received->open(aad, ciphertext, opened).is_ok();
+            const bool was_opened = public_outcome(received->open(aad, ciphertext, opened));
             make_public(opened);
             auto copy = message;
             make_public(copy);
@@ -478,9 +494,9 @@ void hpke_xwing_paths(const char* what)
         auto received = mode == 0 ? suite::setup_base_r(enc, sk_r, info) : suite::setup_psk_r(enc, sk_r, info, psk, psk_id);
         std::array<std::uint8_t, 50 + 16> ciphertext{};
         std::array<std::uint8_t, 50> opened{};
-        const bool sealed = sent->context.seal(aad, message, ciphertext).is_ok();
+        const bool sealed = public_outcome(sent->context.seal(aad, message, ciphertext));
         make_public(ciphertext);
-        const bool was_opened = received->open(aad, ciphertext, opened).is_ok();
+        const bool was_opened = public_outcome(received->open(aad, ciphertext, opened));
         make_public(opened);
         auto copy = message;
         make_public(copy);
@@ -703,6 +719,7 @@ void hqc_paths()
 {
     hqc_paths_of<snicholls::crypto::hqc::hqc_1>("HQC-1 keys, encapsulation, decapsulation");
     hqc_paths_of<snicholls::crypto::hqc::hqc_3>("HQC-3 keys, encapsulation, decapsulation");
+    hqc_paths_of<snicholls::crypto::hqc::hqc_5>("HQC-5 keys, encapsulation, decapsulation");
 }
 
 // The negative control: a table lookup and a branch on a secret, which memcheck must report
