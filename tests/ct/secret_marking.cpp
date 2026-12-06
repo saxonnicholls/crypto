@@ -22,6 +22,7 @@
 
 #define SNICHOLLS_CRYPTO_DECLASSIFY(pointer, size) VALGRIND_MAKE_MEM_DEFINED(pointer, size)
 
+#include <snicholls/crypto/aead/aead.hpp>
 #include <snicholls/crypto/aead/aes128_gcm.hpp>
 #include <snicholls/crypto/aead/aes256_gcm.hpp>
 #include <snicholls/crypto/aead/aes_key_wrap.hpp>
@@ -179,6 +180,19 @@ void aead_paths()
     make_public(back);
     make_public(msg);
     check(g128_opened && back == msg, "AES-128-GCM seal and open");
+
+    // The same paths behind the two forms of the interface (aead/aead.hpp): the adapters branch on lengths only
+    const aead::aead_interface& object = aead::aead_of<aead::chacha20_poly1305>;
+    std::array<std::uint8_t, 16> itag{};
+    mark_secret(msg);
+    const bool isealed = object.seal(key, n12, {}, msg, ct, itag).is_ok();
+    make_public(ct);
+    make_public(itag);
+    using from_object = aead::aead_from_interface<aead::aead_of<aead::chacha20_poly1305>, 32, 12, 16>;
+    const bool iopened = from_object::open(key, n12, {}, ct, itag, back).is_ok();
+    make_public(back);
+    make_public(msg);
+    check(isealed && iopened && back == msg, "ChaCha20-Poly1305 through aead_interface and aead_from_interface");
 
     std::array<std::uint8_t, 32> cek{};
     for (std::size_t i = 0; i < cek.size(); ++i)

@@ -98,6 +98,8 @@
 #include <snicholls/crypto/secret.hpp>
 #include <snicholls/crypto/version.hpp>
 #include <snicholls/crypto/address/base58.hpp>
+#include <snicholls/crypto/aead/aead.hpp>
+#include <snicholls/crypto/aead/aead_conformance.hpp>
 #include <snicholls/crypto/aead/aes128_gcm.hpp>
 #include <snicholls/crypto/aead/aes256_gcm.hpp>
 #include <snicholls/crypto/aead/aes_key_wrap.hpp>

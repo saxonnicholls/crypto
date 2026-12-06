@@ -4,10 +4,22 @@
 
 ### Added
 
-- `compare/` and `make compare`: the library timed beside libsecp256k1, libsodium and OpenSSL on the same inputs, in
-  one process in the oracle image; `COMPARISON.md` is generated from it. secp256k1 (public key, ECDSA sign, verify
-  and recover, BIP-340 sign and verify), Ed25519, X25519, P-256 (ECDSA, ECDH), RSA-2048 (RS256) and the two AEADs
-  at three sizes. The libraries are made to agree before anything is timed. Test-only
+- `aead/aead.hpp`: an AEAD as an interface, twice. `aead_like` is the concept (sizes in the type, static `seal` and
+  `open`, `constexpr`); `aead_interface` is its pure virtual twin (sizes asked of the object, a wrong length is
+  `errc::invalid_length`); `aead_adapter<A>` and `aead_of<A>` make the second from the first, and
+  `aead_from_interface<Object, K, N, T>` the first from the second. The four algorithms are models
+  (`aead::chacha20_poly1305`, `xchacha20_poly1305`, `aes128_gcm`, `aes256_gcm`). This is the seam for a second
+  implementation of an algorithm beside the portable one. The free functions are unchanged.
+- `aead/aead_conformance.hpp`: `check_aead`, the kit an implementation passes (round trips around every block
+  boundary, in place, nothing written outside its outputs, every changed bit refused with a zeroed output, every
+  wrong length refused), and `check_same_aead`, which holds two implementations of one algorithm to the same
+  ciphertext and tag byte for byte.
+- `compare/` and `make compare`: the library timed beside libsecp256k1, libsodium, OpenSSL and liboqs on the same
+  inputs, in one process in the oracle image; `COMPARISON.md` is generated from it. secp256k1 (public key, ECDSA
+  sign, verify and recover, BIP-340 sign and verify), Ed25519, X25519, P-256 (ECDSA, ECDH), RSA-2048 (RS256), the
+  two AEADs at three sizes, and the post-quantum ML-KEM-768, HQC-3, ML-DSA-65 and SLH-DSA-SHA2-128f (key
+  generation and both operations of each) beside liboqs 0.16.0, which the oracle image now carries, pinned by
+  SHA-256. The libraries are made to agree before anything is timed. Test-only
   (`-DSNICHOLLS_CRYPTO_BUILD_COMPARE=ON`): `snicholls::crypto` links none of them.
 
 ## 0.8.3 (2026-12-15)
