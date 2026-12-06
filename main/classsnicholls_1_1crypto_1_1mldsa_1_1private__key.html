@@ -26,7 +26,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.0</span>
+   <div id="projectname">snicholls-crypto<span id="projectnumber">&#160;0.8.1</span>
    </div>
    <div id="projectbrief">Elliptic curves, signatures and wallet key derivation for the snicholls libraries</div>
   </td>
@@ -125,14 +125,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a163b95895d99a4fb212afead10604147"><td class="mdescLeft">&#160;</td><td class="mdescRight">The public key.  <br /></td></tr>
 <tr class="memitem:ad9b0ab4049a93afaf009036388648215" id="r_ad9b0ab4049a93afaf009036388648215"><td class="memItemLeft">constexpr const <a class="el" href="classsnicholls_1_1crypto_1_1secret__bytes.html">secret_bytes</a>&lt; P::private_key_bytes &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ad9b0ab4049a93afaf009036388648215">bytes</a> () const noexcept</td></tr>
 <tr class="memdesc:ad9b0ab4049a93afaf009036388648215"><td class="mdescLeft">&#160;</td><td class="mdescRight">The expanded encoding (FIPS 204, skEncode), for interchange; handle with care. Store the seed instead.  <br /></td></tr>
-<tr class="memitem:a99d1a2762f31324d10d6bd926f886681" id="r_a99d1a2762f31324d10d6bd926f886681"><td class="memItemLeft">constexpr private_key&#160;</td><td class="memItemRight"><a class="el" href="#a99d1a2762f31324d10d6bd926f886681">clone</a> () const noexcept</td></tr>
+<tr class="memitem:a99d1a2762f31324d10d6bd926f886681" id="r_a99d1a2762f31324d10d6bd926f886681"><td class="memItemLeft">constexpr <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">private_key</a>&#160;</td><td class="memItemRight"><a class="el" href="#a99d1a2762f31324d10d6bd926f886681">clone</a> () const noexcept</td></tr>
 <tr class="memdesc:a99d1a2762f31324d10d6bd926f886681"><td class="mdescLeft">&#160;</td><td class="mdescRight">A copy, made on purpose.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
-<tr class="memitem:ae94eee47bb2a756226f174aeca3e3e87" id="r_ae94eee47bb2a756226f174aeca3e3e87"><td class="memItemLeft">static constexpr private_key&#160;</td><td class="memItemRight"><a class="el" href="#ae94eee47bb2a756226f174aeca3e3e87">from_seed</a> (std::span&lt; const std::uint8_t, 32 &gt; xi) noexcept</td></tr>
+<tr class="memitem:ae94eee47bb2a756226f174aeca3e3e87" id="r_ae94eee47bb2a756226f174aeca3e3e87"><td class="memItemLeft">static constexpr <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">private_key</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae94eee47bb2a756226f174aeca3e3e87">from_seed</a> (std::span&lt; const std::uint8_t, 32 &gt; xi) noexcept</td></tr>
 <tr class="memdesc:ae94eee47bb2a756226f174aeca3e3e87"><td class="mdescLeft">&#160;</td><td class="mdescRight">The private key of a seed: ML-DSA.KeyGen_internal (FIPS 204, algorithm 6). Constant time in the seed, apart from the rejections of <span class="tt">RejBoundedPoly</span> (the file's Guarantees).  <br /></td></tr>
-<tr class="memitem:ac2585314207beea0cf368673fd7b0ec2" id="r_ac2585314207beea0cf368673fd7b0ec2"><td class="memItemLeft">static constexpr result&lt; private_key, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac2585314207beea0cf368673fd7b0ec2">from_bytes</a> (std::span&lt; const std::uint8_t &gt; encoded) noexcept</td></tr>
+<tr class="memitem:ac2585314207beea0cf368673fd7b0ec2" id="r_ac2585314207beea0cf368673fd7b0ec2"><td class="memItemLeft">static constexpr result&lt; <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">private_key</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac2585314207beea0cf368673fd7b0ec2">from_bytes</a> (std::span&lt; const std::uint8_t &gt; encoded) noexcept</td></tr>
 <tr class="memdesc:ac2585314207beea0cf368673fd7b0ec2"><td class="mdescLeft">&#160;</td><td class="mdescRight">A private key from its expanded encoding (FIPS 204, skEncode), checked. Constant time in the key; whether it is valid is revealed.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
@@ -195,7 +195,7 @@ template&lt;class P&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">private_key <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">snicholls::crypto::mldsa::private_key</a>&lt; P &gt;::clone </td>
+          <td class="memname"><a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">private_key</a> <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">snicholls::crypto::mldsa::private_key</a>&lt; P &gt;::clone </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td> const</td>
@@ -227,7 +227,7 @@ template&lt;class P&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">constexpr result&lt; private_key, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">snicholls::crypto::mldsa::private_key</a>&lt; P &gt;::from_bytes </td>
+          <td class="memname">constexpr result&lt; <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">private_key</a>, <a class="el" href="group__crypto.html#gaa314007c5b3658974966bfdaeb2c3625">errc</a> &gt; <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">snicholls::crypto::mldsa::private_key</a>&lt; P &gt;::from_bytes </td>
           <td>(</td>
           <td class="paramtype">std::span&lt; const std::uint8_t &gt;</td>          <td class="paramname"><span class="paramname"><em>encoded</em></span></td><td>)</td>
           <td></td>
@@ -265,7 +265,7 @@ template&lt;class P&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">constexpr private_key <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">snicholls::crypto::mldsa::private_key</a>&lt; P &gt;::from_seed </td>
+          <td class="memname">constexpr <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">private_key</a> <a class="el" href="classsnicholls_1_1crypto_1_1mldsa_1_1private__key.html">snicholls::crypto::mldsa::private_key</a>&lt; P &gt;::from_seed </td>
           <td>(</td>
           <td class="paramtype">std::span&lt; const std::uint8_t, 32 &gt;</td>          <td class="paramname"><span class="paramname"><em>xi</em></span></td><td>)</td>
           <td></td>
