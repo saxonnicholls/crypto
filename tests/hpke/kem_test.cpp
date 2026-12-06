@@ -194,7 +194,7 @@ TEST(CryptoHpkeKem, P256PublicKeysAreValidated)
     EXPECT_EQ(p256_kem::deserialize_public_key(longer).unwrap_err(), errc::invalid_length);
 
     // the first byte: only 0x04
-    for (const std::uint8_t first : {0x00, 0x02, 0x03, 0x05, 0x06, 0x07}) {
+    for (const std::uint8_t first : std::array<std::uint8_t, 6>{0x00, 0x02, 0x03, 0x05, 0x06, 0x07}) {
         auto b = good;
         b[0] = first;
         EXPECT_EQ(p256_kem::deserialize_public_key(b).unwrap_err(), errc::invalid_public_key) << int(first);
