@@ -114,12 +114,29 @@ run() {   # run <label> <cmake args...>; with GENERATOR="Unix Makefiles", GNU Ma
     printf '  %-28s ' "$label"
     if cmake -S . -B "$dir" -G "${GENERATOR:-Ninja}" -DSNICHOLLS_CRYPTO_WERROR=ON "$@" >"$log" 2>&1 &&
        cmake --build "$dir" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc)}" >>"$log" 2>&1 &&   # GNU Make is serial without it
-       ctest --test-dir "$dir" --output-on-failure >>"$log" 2>&1; then
+       ctest --test-dir "$dir" --output-on-failure ${CTEST_ARGS:-} >>"$log" 2>&1; then
         echo "ok   $(grep -E '^[0-9]+% tests passed' "$log" | tail -1)"
     else
         echo "FAILED"
         grep -m 8 -E ": (error|warning): " "$log" | sed "s/^/      /"
         tail -40 "$log" | sed 's/^/      /'
+    fi
+}
+
+ct() {   # ct <label> <build directory> [cmake args...]: the secret-marking check under Valgrind, without CTest's
+         # timeout; the directory is configured first when cmake arguments are given
+    local label="$1" dir="$2"; shift 2
+    local log="$dir.ct.log"
+    printf '  %-28s ' "$label"
+    if { [ "$#" = 0 ] || cmake -S . -B "$dir" -G "Unix Makefiles" -DSNICHOLLS_CRYPTO_WERROR=ON "$@" >"$log" 2>&1; } &&
+       cmake --build "$dir" --target snicholls_crypto_ct_secret_marking >>"$log" 2>&1 &&
+       valgrind --error-exitcode=1 --quiet "$dir/tests/snicholls_crypto_ct_secret_marking" >>"$log" 2>&1 &&
+       ! valgrind --error-exitcode=1 --quiet "$dir/tests/snicholls_crypto_ct_secret_marking" --control >"$log.control" 2>&1; then
+        echo "ok   $(grep -c ' ok$' "$log") paths, no finding; the control is reported"
+    else
+        echo "FAILED"
+        grep -m 12 -A3 "depends on uninitialised\|Use of uninitialised" "$log" | sed 's/^/      /'
+        tail -12 "$log" | sed 's/^/      /'
     fi
 }
 
@@ -145,22 +162,14 @@ fi
 
 if [ "$SET" = arm64 ]; then
     echo "  $(g++ --version | head -1)"
-    # As CI's Linux ARM64 GCC leg configures it: GNU Make, benchmarks on
-    GENERATOR="Unix Makefiles" run "arm64 gcc Release" -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DSNICHOLLS_CRYPTO_BUILD_BENCHMARKS=ON
+    # As CI's Linux ARM64 GCC leg configures it: GNU Make, benchmarks on. The secret-marking check is left out of
+    # CTest and run directly below: CTest's timeout is for real hardware, and this leg is emulated on x86-64
+    GENERATOR="Unix Makefiles" CTEST_ARGS="-LE ct" run "arm64 gcc Release" -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DSNICHOLLS_CRYPTO_BUILD_BENCHMARKS=ON
+    ct "arm64 gcc ct" /work/build-arm64-gcc-Release
     # CI's Linux ARM64 Clang leg, for the secret-marking check alone: Clang on AArch64 turns masks into branches
-    # that GCC and x86-64 leave as arithmetic (0.8.1). Valgrind is run directly: CTest's timeout is for real hardware
+    # that GCC and x86-64 leave as arithmetic (0.8.1)
     echo "  $(clang++ --version | head -1)"
-    printf '  %-28s ' "arm64 clang ct"
-    dir=/work/build-arm64-clang-ct
-    if cmake -S . -B "$dir" -G "Unix Makefiles" -DSNICHOLLS_CRYPTO_WERROR=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release >"$dir.log" 2>&1 &&
-       cmake --build "$dir" --target snicholls_crypto_ct_secret_marking >>"$dir.log" 2>&1 &&
-       valgrind --error-exitcode=1 --quiet "$dir/tests/snicholls_crypto_ct_secret_marking" >>"$dir.log" 2>&1; then
-        echo "ok   $(grep -c ' ok$' "$dir.log") paths, no finding"
-    else
-        echo "FAILED"
-        grep -m 12 -A3 "depends on uninitialised\|Use of uninitialised" "$dir.log" | sed 's/^/      /'
-        tail -12 "$dir.log" | sed 's/^/      /'
-    fi
+    ct "arm64 clang ct" /work/build-arm64-clang-ct -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
     exit 0
 fi
 
