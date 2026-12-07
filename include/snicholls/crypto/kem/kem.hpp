@@ -40,9 +40,10 @@
 /// \relations
 /// - Models: `mlkem::ml_kem_512`, `mlkem::ml_kem_768`, `mlkem::ml_kem_1024` (`mlkem/ml_kem.hpp`) and
 ///   `xwing::x_wing` (`kem/xwing.hpp`).
-/// - `kem/kem_conformance.hpp`: `check_kem`, the kit that holds a model to the contract below.
-/// - There is no pure-virtual twin yet: every size here is a compile-time constant, and a mechanism is chosen at
-///   compile time. `aead/aead.hpp` has the form a twin takes in this library.
+/// - `kem/kem_conformance.hpp`: `check_kem`, the kit that holds a model to the contract below, and
+///   `check_same_kem`, which holds two implementations of one mechanism to the same bytes.
+/// - `kem/kem_interface.hpp`: `kem_interface`, the pure virtual twin, for a mechanism or an implementation chosen
+///   while the program runs, with adapters both ways.
 /// - Group: \ref kem.
 ///
 /// \impls

@@ -37,6 +37,7 @@
 #include <snicholls/crypto/hqc/hqc.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
+#include <snicholls/crypto/kem/kem_interface.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/mldsa/ml_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
@@ -355,6 +356,52 @@ void mlkem_paths()
     mlkem_path<2>(d, z, m, "ML-KEM-512 keygen, encaps, decaps");
     mlkem_path<3>(d, z, m, "ML-KEM-768 keygen, encaps, decaps");
     mlkem_path<4>(d, z, m, "ML-KEM-1024 keygen, encaps, decaps");
+}
+
+// ML-KEM-768 behind the two forms of the interface (kem/kem_interface.hpp). Keys are bytes there, so every call
+// parses its key: the adapters branch on lengths and on a key's validity, which the mechanism declassifies. In the
+// serialised decapsulation key the encapsulation key and its hash, after the 384 K bytes of the secret vector, are
+// public
+void kem_interface_path()
+{
+    using namespace snicholls::crypto;
+    using K = mlkem::ml_kem_768;
+    using from_object = kem_from_interface<kem_of<K>, K::public_key_size, K::secret_key_size, K::ciphertext_size,
+                                           K::shared_secret_size, K::key_seed_size, K::encapsulation_seed_size>;
+    const kem_interface& kem = kem_of<K>;
+    std::array<std::uint8_t, K::key_seed_size> key_seed{};
+    for (std::size_t i = 0; i < key_seed.size(); ++i)
+        key_seed[i] = static_cast<std::uint8_t>(43 + i);
+    auto m = bytes32(47);
+    mark_secret(key_seed);
+    mark_secret(m);
+
+    std::array<std::uint8_t, K::public_key_size> public_key{};
+    std::array<std::uint8_t, K::secret_key_size> secret_key{};
+    std::array<std::uint8_t, K::ciphertext_size> ciphertext{};
+    std::array<std::uint8_t, K::shared_secret_size> sent{}, received{}, again{};
+    const bool derived = kem.derive_key_pair(key_seed, public_key, secret_key).is_ok();
+    make_public(public_key);
+    VALGRIND_MAKE_MEM_DEFINED(secret_key.data() + 384 * 3, K::public_key_size + 32);
+    const bool made = kem.encapsulate_derand(public_key, m, ciphertext, sent).is_ok();
+    make_public(ciphertext);
+    const bool opened = kem.decapsulate(secret_key, ciphertext, received).is_ok();
+
+    auto parsed = from_object::parse_secret_key(secret_key);
+    bool reopened = parsed.is_ok();
+    if (reopened) {
+        auto secret = from_object::decapsulate(parsed.unwrap(), ciphertext);
+        reopened = secret.is_ok();
+        if (reopened) {
+            for (std::size_t i = 0; i < again.size(); ++i)
+                again[i] = secret.unwrap().reveal()[i];
+        }
+    }
+    make_public(sent);
+    make_public(received);
+    make_public(again);
+    check(derived && made && opened && reopened && sent == received && sent == again,
+          "ML-KEM-768 through kem_interface and kem_from_interface");
 }
 
 // X-Wing: the 32-byte decapsulation key and the 64-byte encapsulation seed are secret, and with them everything
@@ -766,6 +813,7 @@ int main(int argc, char** argv)
     sharing_paths();
     slhdsa_paths();
     mlkem_paths();
+    kem_interface_path();
     xwing_paths();
     rsa_paths();
     hd_paths();

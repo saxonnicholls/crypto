@@ -76,7 +76,7 @@
 
 /// \defgroup kem Key encapsulation
 /// \ingroup crypto
-/// \brief What a key-encapsulation mechanism is to generic code (`kem_like`, its conformance kit), and X-Wing, the
+/// \brief What a key-encapsulation mechanism is to generic code (`kem_like`, its pure virtual twin `kem_interface`, their conformance kit), and X-Wing, the
 /// hybrid of X25519 and ML-KEM-768.
 /// \defgroup fndsa FN-DSA
 /// \ingroup crypto
@@ -130,6 +130,7 @@
 #include <snicholls/crypto/lms/lms.hpp>
 #include <snicholls/crypto/kem/kem.hpp>
 #include <snicholls/crypto/kem/kem_conformance.hpp>
+#include <snicholls/crypto/kem/kem_interface.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/mldsa/ml_dsa.hpp>

@@ -22,7 +22,7 @@ release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/m
 | `jose/` | `ecdh_es` | JWE's key agreement: ECDH-ES and ECDH-ES+A*KW on X25519 (RFC 8037) and P-256, with JOSE's Concat KDF (RFC 7518 4.6, core's); with `aead/` a JWE recipient's whole cryptography (A256GCM, A256KW) |
 | `sharing/` | `shamir` | Shamir's secret sharing over GF(2^8), the field of AES: `split` a secret into n shares, `combine` any k of them, with shares beyond the threshold checked against the others; constant time, randomness through core's `random_source` |
 | `mlkem/` | `ml_kem` | ML-KEM-512, ML-KEM-768 and ML-KEM-1024 (FIPS 203): key generation, encapsulation and decapsulation with implicit rejection, the standard's input checks made as keys are read; constant time, randomness through core's `random_source` |
-| `kem/` | `kem`, `kem_conformance`, `xwing` | `kem_like`, a key-encapsulation mechanism as a concept, with its conformance kit; X-Wing, the hybrid of X25519 and ML-KEM-768 (draft-connolly-cfrg-xwing-kem-11) |
+| `kem/` | `kem`, `kem_interface`, `kem_conformance`, `xwing` | A key-encapsulation mechanism as an interface, twice (the concept `kem_like` and its pure virtual twin `kem_interface`, adapters both ways), so one mechanism can have several implementations, and the conformance kit that holds two of them to the same bytes; X-Wing, the hybrid of X25519 and ML-KEM-768 (draft-connolly-cfrg-xwing-kem-11) |
 | `hpke/` | `kem`, `hpke` | HPKE (RFC 9180): `hpke::suite<Kem, Kdf, Aead>` over DHKEM on X25519 or P-256, or X-Wing for a hybrid post-quantum suite; HKDF-SHA256 or HKDF-SHA512; AES-GCM or ChaCha20Poly1305; Base, PSK, Auth and AuthPSK; contexts, single-shot seal and open, secret export |
 | `mldsa/` | `ml_dsa` | ML-DSA-44, -65 and -87 (FIPS 204): keys from a 32-byte seed, pure and pre-hash signatures with a context, external mu, hedged or deterministic; constant time in the key |
 | `composite/` | `mldsa65_ed25519` | Composite ML-DSA (RFC 10073), `id-MLDSA65-Ed25519-SHA512`: ML-DSA-65 with Ed25519, both required |
@@ -173,8 +173,10 @@ elliptic curves do, because their specifications reject and publish by design, a
 rejection of a signing attempt, the challenge and hint of the accepted one, and which half-bytes key generation's
 sampler threw away (so key generation's time varies with the seed, as the reference implementation's does); in
 SLH-DSA the values that are the signature (R, the FORS public key, each XMSS root); in HQC whether a candidate
-position of the fixed-weight sampler was taken. LMS, HSS and FN-DSA are verification only: public data, variable
-time. The timing test does not cover the post-quantum paths yet.
+position of the fixed-weight sampler was taken. `kem_adapter` (`kem/kem_interface.hpp`) declassifies that a call
+succeeded: in a successful result the bytes of the error are unspecified, they share a register with the flag, and
+on AArch64 Clang they were a secret's when the caller tested it. LMS, HSS and FN-DSA are verification only: public
+data, variable time. The timing test does not cover the post-quantum paths yet.
 
 Limits: Valgrind sees the binaries it ran, for those compilers, flags and one architecture (x86-64), not every
 build a consumer makes; it cannot see timing differences inside instructions (a variable-latency multiplier on some

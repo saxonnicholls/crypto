@@ -62,6 +62,7 @@ add_executable(snicholls_crypto_tests
     lms/lms_test.cpp
     kem/kem_test.cpp
     kem/kem_conformance_test.cpp
+    kem/kem_interface_test.cpp
     kem/xwing_oracles_test.cpp
     kem/xwing_test.cpp
     mlkem/ml_kem_oracles_test.cpp

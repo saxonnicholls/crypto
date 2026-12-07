@@ -10,6 +10,7 @@
 #include <snicholls/crypto/kem/kem_conformance.hpp>
 
 #include <snicholls/core/interfaces/random_source_reference.hpp>
+#include <snicholls/crypto/kem/kem_interface.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
 
@@ -27,6 +28,7 @@
 namespace {
 
 using snicholls::crypto::check_kem;
+using snicholls::crypto::check_same_kem;
 using snicholls::crypto::errc;
 using snicholls::crypto::kem_like;
 namespace mlkem = snicholls::crypto::mlkem;
@@ -123,7 +125,116 @@ struct wrong_error : good {
     }
 };
 
+// For check_same_kem: K behind the virtual interface and back, a second implementation that must agree with K
+template <kem_like K>
+using through_interface =
+    snicholls::crypto::kem_from_interface<snicholls::crypto::kem_of<K>, K::public_key_size, K::secret_key_size, K::ciphertext_size,
+                                          K::shared_secret_size, K::key_seed_size, K::encapsulation_seed_size>;
+
+template <kem_like A, kem_like B>
+std::vector<std::string> run_same()
+{
+    snicholls::test_random_source random{78};
+    return check_same_kem<A, B>(random);
+}
+
+// Another key pair for the same seed
+struct other_keys : good {
+    static snicholls::result<key_pair, errc> derive_key_pair(std::span<const std::uint8_t, key_seed_size> seed) noexcept
+    {
+        std::array<std::uint8_t, key_seed_size> changed{};
+        for (std::size_t i = 0; i < key_seed_size; ++i)
+            changed[i] = seed[i];
+        changed[0] ^= 0x01;
+        return good::derive_key_pair(changed);
+    }
+};
+
+// Another encapsulation for the same seed
+struct other_encapsulation : good {
+    static snicholls::result<encapsulation, errc> encapsulate_derand(const public_key_type& key,
+                                                                     std::span<const std::uint8_t, encapsulation_seed_size> seed) noexcept
+    {
+        std::array<std::uint8_t, encapsulation_seed_size> changed{};
+        for (std::size_t i = 0; i < encapsulation_seed_size; ++i)
+            changed[i] = seed[i];
+        changed[0] ^= 0x01;
+        return good::encapsulate_derand(key, changed);
+    }
+};
+
+// Refuses a public key the reference accepts: every coefficient zero
+struct refuses_the_zero_key : good {
+    static snicholls::result<public_key_type, errc> parse_public_key(std::span<const std::uint8_t> bytes) noexcept
+    {
+        if (std::all_of(bytes.begin(), bytes.end(), [](std::uint8_t b) { return b == 0; }))
+            return snicholls::err(errc::invalid_public_key);
+        return good::parse_public_key(bytes);
+    }
+};
+
 } // namespace
+
+TEST(CryptoKemSameConformance, AMechanismIsTheSameAsItselfBehindTheInterface)
+{
+    for (const auto& f : run_same<mlkem::ml_kem_512, through_interface<mlkem::ml_kem_512>>())
+        ADD_FAILURE() << f;
+    for (const auto& f : run_same<mlkem::ml_kem_768, through_interface<mlkem::ml_kem_768>>())
+        ADD_FAILURE() << f;
+    for (const auto& f : run_same<through_interface<mlkem::ml_kem_1024>, mlkem::ml_kem_1024>())
+        ADD_FAILURE() << f;
+    for (const auto& f : run_same<xwing::x_wing, through_interface<xwing::x_wing>>())
+        ADD_FAILURE() << f;
+    EXPECT_TRUE((run_same<good, good>().empty()));
+}
+
+TEST(CryptoKemSameConformance, TwoMechanismsOfDifferentSizesAreReportedAndNothingElseIsRun)
+{
+    const auto failures = run_same<mlkem::ml_kem_512, mlkem::ml_kem_768>();
+    ASSERT_EQ(failures.size(), 1u);
+    EXPECT_TRUE(reports(failures, "do not have the same sizes"));
+}
+
+TEST(CryptoKemSameConformance, AnotherKeyPairForTheSameSeedIsCaught)
+{
+    const auto failures = run_same<good, other_keys>();
+    EXPECT_TRUE(reports(failures, "different public keys"));
+    EXPECT_TRUE(reports(failures, "different secret keys"));
+}
+
+TEST(CryptoKemSameConformance, AnotherEncapsulationForTheSameSeedIsCaught)
+{
+    const auto failures = run_same<good, other_encapsulation>();
+    EXPECT_TRUE(reports(failures, "different ciphertexts"));
+    EXPECT_TRUE(reports(failures, "different shared secrets"));
+    EXPECT_FALSE(reports(failures, "different public keys"));
+}
+
+TEST(CryptoKemSameConformance, ADifferentAnswerToAChangedCiphertextIsCaught)
+{
+    const auto failures = run_same<good, ignores_last_byte>();
+    EXPECT_TRUE(reports(failures, "answered a changed ciphertext differently"));
+}
+
+TEST(CryptoKemSameConformance, AWrongSharedSecretIsCaught)
+{
+    EXPECT_TRUE(reports(run_same<good, wrong_secret>(), "did not open the other's ciphertext"));
+}
+
+TEST(CryptoKemSameConformance, ADifferentVerdictOnAPublicKeyIsCaught)
+{
+    const auto failures = run_same<good, refuses_the_zero_key>();
+    EXPECT_EQ(failures.size(), 1u);
+    EXPECT_TRUE(reports(failures, "may not be a public key"));
+}
+
+TEST(CryptoKemSameConformance, ARandomSourceThatFailsIsReported)
+{
+    snicholls::unavailable_random_source none;
+    const auto failures = check_same_kem<good, good>(none);
+    ASSERT_EQ(failures.size(), 1u);
+    EXPECT_TRUE(reports(failures, "random source failed"));
+}
 
 TEST(CryptoKemConformance, TheLibrarysMechanismsConform)
 {

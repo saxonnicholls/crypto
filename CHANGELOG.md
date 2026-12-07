@@ -14,6 +14,14 @@
   boundary, in place, nothing written outside its outputs, every changed bit refused with a zeroed output, every
   wrong length refused), and `check_same_aead`, which holds two implementations of one algorithm to the same
   ciphertext and tag byte for byte.
+- `kem/kem_interface.hpp`: `kem_interface`, the pure virtual twin of `kem_like`. Keys, ciphertexts and shared
+  secrets are bytes, the six sizes are asked of the object, randomness is core's `random_source_interface`, and a
+  wrong length is `errc::invalid_length` with nothing written. `kem_adapter<K>` and `kem_of<K>` make it from a
+  `kem_like` type (the three ML-KEM parameter sets and X-Wing), and `kem_from_interface<Object, ...>` makes a
+  `kem_like` type from an object, so HPKE and the kit run over an implementation chosen at run time.
+- `kem/kem_conformance.hpp`: `check_same_kem`, which holds two implementations of one mechanism to the same keys,
+  ciphertext and shared secret from the same seeds, to reading each other's keys and opening each other's
+  ciphertexts, and to the same answer on a changed ciphertext and on bytes that are not a public key.
 - `compare/` and `make compare`: the library timed beside libsecp256k1, libsodium, OpenSSL and liboqs on the same
   inputs, in one process in the oracle image; `COMPARISON.md` is generated from it. secp256k1 (public key, ECDSA
   sign, verify and recover, BIP-340 sign and verify), Ed25519, X25519, P-256 (ECDSA, ECDH), RSA-2048 (RS256), the
