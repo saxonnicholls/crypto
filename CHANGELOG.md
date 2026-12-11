@@ -14,6 +14,13 @@
   boundary, in place, nothing written outside its outputs, every changed bit refused with a zeroed output, every
   wrong length refused), and `check_same_aead`, which holds two implementations of one algorithm to the same
   ciphertext and tag byte for byte.
+- `p256::private_key::from_pkcs8_der`: a P-256 private key from an unencrypted PKCS#8 PrivateKeyInfo in DER, which
+  is what a PEM "PRIVATE KEY" holds (OpenSSL's `pkcs8 -topk8 -nocrypt`, the `.p8` files Apple issues for push
+  notifications and Sign in with Apple). Strict: version 0, id-ecPublicKey with prime256v1, an ECPrivateKey of
+  version 1 with 32 bytes in range, the curve optionally named again, and the public key, which when present must
+  be the private key's (`errc::invalid_public_key`); anything else, an encrypted key included, is
+  `errc::invalid_private_key`. Constant time in the key's bytes. It takes DER: PEM's base64 is not this library's.
+- `detail/der.hpp`: the strict DER reader, moved from RSA so that RSA's public keys and P-256's PKCS#8 share one.
 - `kem/kem_interface.hpp`: `kem_interface`, the pure virtual twin of `kem_like`. Keys, ciphertexts and shared
   secrets are bytes, the six sizes are asked of the object, randomness is core's `random_source_interface`, and a
   wrong length is `errc::invalid_length` with nothing written. `kem_adapter<K>` and `kem_of<K>` make it from a

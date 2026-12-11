@@ -224,6 +224,27 @@ void p256_paths()
     auto sig = p256::sign(key, hash);
     make_public(sig);
     check(static_cast<bool>(p256::verify(pub, hash, sig)), "P-256 ECDSA sign (RFC 6979)");
+
+    // PKCS#8 as Apple issues it: the structure and the public key are public, the 32 bytes of the key are secret
+    make_public(key_bytes);
+    constexpr std::array<std::uint8_t, 36> head{0x30, 0x81, 0x93, 0x02, 0x01, 0x00, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86,
+                                                0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d,
+                                                0x03, 0x01, 0x07, 0x04, 0x79, 0x30, 0x77, 0x02, 0x01, 0x01, 0x04, 0x20};
+    constexpr std::array<std::uint8_t, 17> middle{0xa0, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d,
+                                                  0x03, 0x01, 0x07, 0xa1, 0x44, 0x03, 0x42, 0x00};
+    std::array<std::uint8_t, 150> p8{};
+    const auto point = pub.uncompressed();
+    std::copy(head.begin(), head.end(), p8.begin());
+    std::copy(key_bytes.begin(), key_bytes.end(), p8.begin() + 36);
+    std::copy(middle.begin(), middle.end(), p8.begin() + 68);
+    std::copy(point.begin(), point.end(), p8.begin() + 85);
+    VALGRIND_MAKE_MEM_UNDEFINED(p8.data() + 36, 32);
+    const auto read = p256::private_key::from_pkcs8_der(p8);
+    p8[36] ^= 1;   // another key beside the same public key: refused, by the declassified comparison
+    const auto other = p256::private_key::from_pkcs8_der(p8);
+    bool same = read.is_ok() && snicholls::crypto::ct::equal(read.unwrap().reveal(), key_bytes);
+    make_public(same);
+    check(same && !other.is_ok(), "P-256 private key from PKCS#8, with its public key checked");
 }
 
 // P-256 ECDH and JOSE's ECDH-ES on both curves: the private keys secret, the peers' keys public

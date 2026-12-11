@@ -10,8 +10,11 @@
 #include <snicholls/crypto/test/hex.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <initializer_list>
 #include <optional>
 #include <string>
+#include <vector>
 
 using namespace snicholls::crypto::p256;
 using snicholls::crypto::errc;
@@ -140,6 +143,176 @@ TEST(CryptoP256Keys, RangeEncodingAndRoundTrips)
     const auto p = hex<32>("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff");
     std::copy(p.begin(), p.end(), x_is_p.begin() + 1);
     EXPECT_FALSE(public_key::parse(x_is_p));
+}
+
+// PKCS#8 of RFC 6979's key. The first is byte for byte what OpenSSL 3.5 writes for it
+// (openssl pkcs8 -topk8 -nocrypt -outform DER): the private key and the public key. The second is the shape of the
+// .p8 files Apple issues: the curve named again inside, then the public key. Then the two smaller forms RFC 5915
+// allows. OpenSSL reads all four as this key
+constexpr const char* pkcs8_openssl =
+    "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420"
+    "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+    "a14403420004"
+    "60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299";
+constexpr const char* pkcs8_apple =
+    "308193020100301306072a8648ce3d020106082a8648ce3d030107047930770201010420"
+    "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+    "a00a06082a8648ce3d030107a14403420004"
+    "60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299";
+constexpr const char* pkcs8_bare =
+    "3041020100301306072a8648ce3d020106082a8648ce3d030107042730250201010420"
+    "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721";
+constexpr const char* pkcs8_named =
+    "304d020100301306072a8648ce3d020106082a8648ce3d030107043330310201010420"
+    "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+    "a00a06082a8648ce3d030107";
+
+// At compile time: the bare form, which needs no point multiplication
+static_assert([] {
+    constexpr auto der = hex<67>(pkcs8_bare);
+    const auto key = private_key::from_pkcs8_der(der);
+    return key.is_ok() && snicholls::crypto::ct::equal(key.unwrap().reveal(), rfc_key);
+}());
+
+// A DER element: one length byte below 128, 0x81 and a byte from there
+std::vector<std::uint8_t> tlv(std::uint8_t tag, const std::vector<std::uint8_t>& contents)
+{
+    std::vector<std::uint8_t> out{tag};
+    if (contents.size() >= 0x80)
+        out.push_back(0x81);
+    out.push_back(static_cast<std::uint8_t>(contents.size()));
+    out.insert(out.end(), contents.begin(), contents.end());
+    return out;
+}
+
+std::vector<std::uint8_t> joined(std::initializer_list<std::vector<std::uint8_t>> parts)
+{
+    std::vector<std::uint8_t> out;
+    for (const auto& p : parts)
+        out.insert(out.end(), p.begin(), p.end());
+    return out;
+}
+
+// The parts of a PrivateKeyInfo, each replaceable, so that a test changes one thing
+struct pkcs8_parts {
+    std::vector<std::uint8_t> version = hex_bytes("020100");
+    std::vector<std::uint8_t> algorithm = hex_bytes("301306072a8648ce3d020106082a8648ce3d030107");
+    std::vector<std::uint8_t> ec_version = hex_bytes("020101");
+    std::vector<std::uint8_t> secret = hex_bytes("0420c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721");
+    std::vector<std::uint8_t> parameters = hex_bytes("a00a06082a8648ce3d030107");
+    std::vector<std::uint8_t> point = hex_bytes("a14403420004"
+                                                "60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6"
+                                                "7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299");
+    std::vector<std::uint8_t> after_point, after_key, after_all;
+
+    std::vector<std::uint8_t> der() const
+    {
+        const auto ec = tlv(0x30, joined({ec_version, secret, parameters, point, after_point}));
+        return joined({tlv(0x30, joined({version, algorithm, tlv(0x04, ec), after_key})), after_all});
+    }
+};
+
+errc pkcs8_error(const pkcs8_parts& parts)
+{
+    const auto key = private_key::from_pkcs8_der(parts.der());
+    return key.is_ok() ? errc{} : key.unwrap_err();
+}
+
+TEST(CryptoP256Pkcs8, ReadsWhatOpenSslWritesAndWhatAppleIssues)
+{
+    for (const char* text : {pkcs8_openssl, pkcs8_apple, pkcs8_bare, pkcs8_named}) {
+        const auto key = private_key::from_pkcs8_der(hex_bytes(text));
+        ASSERT_TRUE(key.is_ok()) << text;
+        EXPECT_EQ(to_hex(key.unwrap().reveal()), to_hex(rfc_key));
+        EXPECT_EQ(to_hex(key.unwrap().public_key().point().x.to_bytes()), to_hex(rfc_ux));
+    }
+    // The parts put together are the Apple form, so the refusals below each change one thing in a key that reads
+    EXPECT_EQ(to_hex(pkcs8_parts{}.der()), pkcs8_apple);
+    // And the key signs RFC 6979's vector
+    const auto key = private_key::from_pkcs8_der(hex_bytes(pkcs8_apple)).unwrap();
+    EXPECT_EQ(to_hex(sign(key, sha256_of("sample")).r), "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716");
+}
+
+TEST(CryptoP256Pkcs8, RefusesEveryOtherStructure)
+{
+    const auto refused = [](auto change) {
+        pkcs8_parts parts;
+        change(parts);
+        return pkcs8_error(parts) == errc::invalid_private_key;
+    };
+    // The outer structure
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.version = hex_bytes("020101"); }));       // RFC 5958's version 1
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.version = hex_bytes("02020000"); }));     // a version that is not minimal
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.version.clear(); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.after_key = hex_bytes("a000"); }));       // PKCS#8 attributes
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.after_key = hex_bytes("8100"); }));       // RFC 5958's public key
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.after_all = hex_bytes("00"); }));         // a trailing byte
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.after_all = p.der(); }));                 // a second key
+    // The algorithm: another curve (secp256k1, P-384), another algorithm (rsaEncryption, Ed25519), no or extra parameters
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("301006072a8648ce3d020106052b8104000a"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("301006072a8648ce3d020106052b81040022"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("300d06092a864886f70d0101010500"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("300506032b6570"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("300906072a8648ce3d0201"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("300b06072a8648ce3d02010500"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.algorithm = hex_bytes("301506072a8648ce3d020106082a8648ce3d0301070500"); }));
+    // The ECPrivateKey
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.ec_version = hex_bytes("020100"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.ec_version = hex_bytes("020102"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.secret = hex_bytes("041f" + std::string(62, '1')); }));          // 31 bytes
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.secret = hex_bytes("042100" + std::string(64, '1')); }));        // 33 bytes
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.secret = hex_bytes("0220" + std::string(64, '1')); }));          // an INTEGER
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.parameters = hex_bytes("a00706052b8104000a"); }));               // secp256k1 inside
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.parameters = hex_bytes("a00c06082a8648ce3d0301070500"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.parameters = hex_bytes("a000"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { std::swap(p.parameters, p.point); }));                              // out of order
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.after_point = p.point; }));                                       // the public key twice
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.after_point = hex_bytes("a200"); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.point[4] = 0x01; }));                                             // unused bits
+    // A compressed public key: a point, but not the form a key file carries
+    EXPECT_TRUE(refused([](pkcs8_parts& p) {
+        p.point = hex_bytes("a12403220003" "60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6");
+    }));
+    // The key out of range: zero, and n
+    EXPECT_TRUE(refused([](pkcs8_parts& p) { p.secret = hex_bytes("0420" + std::string(64, '0')); p.point.clear(); }));
+    EXPECT_TRUE(refused([](pkcs8_parts& p) {
+        p.secret = hex_bytes("0420" + to_hex(scalar::order_bytes()));
+        p.point.clear();
+    }));
+
+    // Not PKCS#8 at all: nothing, a bare SEC1 ECPrivateKey (PEM "EC PRIVATE KEY"), an EncryptedPrivateKeyInfo's shape
+    EXPECT_EQ(private_key::from_pkcs8_der({}).unwrap_err(), errc::invalid_private_key);
+    EXPECT_EQ(private_key::from_pkcs8_der(hex_bytes("30250201010420" + to_hex(rfc_key))).unwrap_err(), errc::invalid_private_key);
+    EXPECT_EQ(private_key::from_pkcs8_der(hex_bytes("3010300a06082a864886f70d050d0402aabb")).unwrap_err(), errc::invalid_private_key);
+    // Every proper prefix, and every length byte in its long form
+    const auto good = hex_bytes(pkcs8_apple);
+    for (std::size_t n = 0; n < good.size(); ++n)
+        EXPECT_FALSE(private_key::from_pkcs8_der(std::span<const std::uint8_t>(good.data(), n)).is_ok()) << n;
+    EXPECT_EQ(private_key::from_pkcs8_der(hex_bytes(std::string("308141") + (pkcs8_bare + 4))).unwrap_err(), errc::invalid_private_key);
+}
+
+TEST(CryptoP256Pkcs8, APublicKeyThatIsNotThePrivateKeysIsRefused)
+{
+    // Another key's public key: 2 G is not d G
+    pkcs8_parts other;
+    const auto two = private_key::from_bytes(hex<32>("0000000000000000000000000000000000000000000000000000000000000002")).unwrap();
+    other.point = hex_bytes("a144034200" + to_hex(two.public_key().uncompressed()));
+    EXPECT_EQ(pkcs8_error(other), errc::invalid_public_key);
+    // One bit changed: not on the curve
+    pkcs8_parts off;
+    off.point.back() ^= 0x01;
+    EXPECT_EQ(pkcs8_error(off), errc::invalid_public_key);
+    // The same x with the other y: the negated point
+    pkcs8_parts negated;
+    const auto minus = (-private_key::from_bytes(rfc_key).unwrap().public_key().point().y).to_bytes();
+    std::copy(minus.begin(), minus.end(), negated.point.end() - 32);
+    EXPECT_EQ(pkcs8_error(negated), errc::invalid_public_key);
+    // Every single bit of the key changed, with its public key left in place, is refused one way or the other
+    for (std::size_t bit = 0; bit < 256; bit += 37) {
+        pkcs8_parts changed;
+        changed.secret[2 + bit / 8] ^= static_cast<std::uint8_t>(1u << (bit % 8));
+        EXPECT_EQ(pkcs8_error(changed), errc::invalid_public_key) << bit;
+    }
 }
 
 TEST(CryptoP256Signatures, RangesJoseAndDer)

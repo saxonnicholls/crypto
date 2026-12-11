@@ -17,7 +17,7 @@ release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/m
 | shared | `constant_time.hpp`, `secret.hpp`, `error.hpp` | masks and selections, `ct::declassify`; `secret_bytes<N>` (wiped, move-only, `reveal()`); `errc` |
 | `secp256k1/` | `field`, `scalar`, `point`, `keys`, `rfc6979`, `ecdsa`, `schnorr`, `taproot` | keys and SEC1; ECDSA with RFC 6979, low-S and the recovery id; verification (high-S accepted or rejected); recovery and Ethereum's `ecrecover`; strict DER; BIP-340; BIP-341's taproot tweak (output key, the private key that signs for it) and the hashes of the script tree |
 | `aead/` | `aead`, `aead_conformance`, `chacha20_poly1305`, `aes128_gcm`, `aes256_gcm`, `aes_key_wrap` | An AEAD as an interface, twice (the concept `aead_like` and its pure virtual twin `aead_interface`, adapters both ways), so one algorithm can have several implementations, and the conformance kit that holds two of them to the same bytes; ChaCha20-Poly1305 (RFC 8439), XChaCha20-Poly1305 (random 24-byte nonces), AES-128-GCM and AES-256-GCM (TLS 1.3's AES_128_GCM and AES_256_GCM, JWE's A128GCM and A256GCM; AES without tables) and AES-256 key wrap (RFC 3394, A256KW): constant time, constant-time tag checks, nothing released before the tag verifies |
-| `p256/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-256 (secp256r1): keys and SEC1, ECDSA with SHA-256 (ES256) with RFC 6979 nonces in constant time, verification, JOSE r \|\| s and DER; ECDH, refusing a point off the curve |
+| `p256/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-256 (secp256r1): keys and SEC1, a private key from unencrypted PKCS#8 (OpenSSL's, Apple's `.p8`), ECDSA with SHA-256 (ES256) with RFC 6979 nonces in constant time, verification, JOSE r \|\| s and DER; ECDH, refusing a point off the curve |
 | `p384/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-384 (secp384r1), on the same code as P-256 at six limbs: keys and SEC1, ECDSA verification with SHA-384 (ES384, TLS's ecdsa_secp384r1_sha384), JOSE r \|\| s and DER; ECDH (TLS's secp384r1), refusing a point off the curve; no signing |
 | `jose/` | `ecdh_es` | JWE's key agreement: ECDH-ES and ECDH-ES+A*KW on X25519 (RFC 8037) and P-256, with JOSE's Concat KDF (RFC 7518 4.6, core's); with `aead/` a JWE recipient's whole cryptography (A256GCM, A256KW) |
 | `sharing/` | `shamir` | Shamir's secret sharing over GF(2^8), the field of AES: `split` a secret into n shares, `combine` any k of them, with shares beyond the threshold checked against the others; constant time, randomness through core's `random_source` |
@@ -175,7 +175,8 @@ sampler threw away (so key generation's time varies with the seed, as the refere
 SLH-DSA the values that are the signature (R, the FORS public key, each XMSS root); in HQC whether a candidate
 position of the fixed-weight sampler was taken. `kem_adapter` (`kem/kem_interface.hpp`) declassifies that a call
 succeeded: in a successful result the bytes of the error are unspecified, they share a register with the flag, and
-on AArch64 Clang they were a secret's when the caller tested it. LMS, HSS and FN-DSA are verification only: public
+on AArch64 Clang they were a secret's when the caller tested it. `p256::private_key::from_pkcs8_der` declassifies
+whether the public key written beside a private key is its own. LMS, HSS and FN-DSA are verification only: public
 data, variable time. The timing test does not cover the post-quantum paths yet.
 
 Limits: Valgrind sees the binaries it ran, for those compilers, flags and one architecture (x86-64), not every

@@ -40,6 +40,7 @@ add_executable(snicholls_crypto_tests
     detail/hashes_test.cpp
     detail/aes_test.cpp
     detail/chacha20_test.cpp
+    detail/der_test.cpp
     detail/ecdsa_der_test.cpp
     detail/limbs_test.cpp
     detail/mont_test.cpp
