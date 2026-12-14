@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3 (2026-12-15)
+
+core v0.35.0: pins snicholls-core at v0.35.0 (still required at 0.23.1 or later); tooling stays at v0.3.2. No
+change to the library.
+
 ## 0.8.2 (2026-12-14)
 
 core v0.34.0: pins snicholls-core at v0.34.0 (still required at 0.23.1 or later); tooling stays at v0.3.2. No
