@@ -12,6 +12,7 @@
 #   - the Python packages by python/requirements.txt, every distribution's SHA-256 (--require-hashes);
 #   - the BIP-173 / BIP-350 reference code by commit and SHA-256;
 #   - for the fuzz harness, libsecp256k1 and libsodium from their release tarballs by SHA-256, and OpenSSL.
+#   - for the comparison benchmarks, liboqs from its release tarball by SHA-256.
 #
 # Built from the repository root, which is the context, by scripts/oracles/image.sh:
 #
@@ -126,6 +127,21 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     make -s -j"$(nproc)" && make -s install && \
     rm -rf /tmp/secp /tmp/secp.tgz /tmp/sodium /tmp/sodium.tgz && \
     echo "libsecp256k1 ${SECP256K1_VERSION}, libsodium ${SODIUM_VERSION}" > "$ORACLES_HOME/c/VERSIONS"
+
+# liboqs for the comparison benchmarks (compare/): the post-quantum algorithms the library is timed beside, and no
+# others (OQS_MINIMAL_BUILD). A distribution build: its AVX2 and NEON code is chosen at run time, as packaged.
+ARG OQS_VERSION=0.16.0
+ARG OQS_SHA256=162d5b510518ee5f285f82fa1f16402a885176e818bf1b1a4c3c91c9a2f01eae
+RUN curl -fsSL -o /tmp/oqs.tgz "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/${OQS_VERSION}.tar.gz" && \
+    echo "${OQS_SHA256}  /tmp/oqs.tgz" | sha256sum -c - && \
+    mkdir /tmp/oqs && tar -xzf /tmp/oqs.tgz -C /tmp/oqs --strip-components=1 && \
+    cmake -S /tmp/oqs -B /tmp/oqs/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
+      -DCMAKE_INSTALL_PREFIX="$ORACLES_HOME/c" -DBUILD_SHARED_LIBS=OFF -DOQS_DIST_BUILD=ON \
+      -DOQS_BUILD_ONLY_LIB=ON \
+      -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;KEM_hqc_3;SIG_ml_dsa_65;SIG_slh_dsa_pure_sha2_128f" && \
+    cmake --build /tmp/oqs/build && cmake --install /tmp/oqs/build && \
+    rm -rf /tmp/oqs /tmp/oqs.tgz && \
+    echo "$(cat "$ORACLES_HOME/c/VERSIONS"), liboqs ${OQS_VERSION}" > "$ORACLES_HOME/c/VERSIONS"
 ENV PKG_CONFIG_PATH=$ORACLES_HOME/c/lib/pkgconfig
 
 WORKDIR /work

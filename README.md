@@ -3,12 +3,18 @@
 Elliptic curves, signatures and wallet key derivation, header-only C++20, constant-time wherever a secret is
 involved. Part of the snicholls libraries; it depends on snicholls-core and nothing else.
 
-> **Status: experimental (0.8.3). Not independently audited. Do not use it to secure funds yet.**
+> **Status: experimental (0.9.0). Not independently audited. Do not use it to secure funds yet.**
 > Scrutiny is welcome: report vulnerabilities privately as SECURITY.md describes.
+
+> **December 2026: the post-quantum code is now open source.** ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA
+> (FIPS 205), with X-Wing, HPKE, composite ML-DSA, HQC, and LMS/HSS and Falcon verification: header-only C++20,
+> no heap allocation, nothing thrown, constant-time on secret data. It was built for internal use and has **not been
+> independently audited**. Pull requests are welcome, and security researchers are invited to report findings
+> privately (SECURITY.md). Why now: see [the announcement](https://github.com/saxonnicholls/crypto/discussions/2).
 
 **Documentation:** every public entity is documented in Doxygen, with the design, guarantees, errors, examples
 (compiled from the demos), performance and known issues of each header. Build it with `make docs` and open
-`build-docs/docs/html/index.html`. Once the repository is public, CI will publish it at
+`build-docs/docs/html/index.html`. CI publishes it at
 <https://saxonnicholls.github.io/crypto/>, as core's is at <https://saxonnicholls.github.io/core/>: the newest
 release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/main/`.
 
@@ -16,13 +22,13 @@ release at the root, every version under `/vX.Y.Z/`, the latest `main` under `/m
 |---|---|---|
 | shared | `constant_time.hpp`, `secret.hpp`, `error.hpp` | masks and selections, `ct::declassify`; `secret_bytes<N>` (wiped, move-only, `reveal()`); `errc` |
 | `secp256k1/` | `field`, `scalar`, `point`, `keys`, `rfc6979`, `ecdsa`, `schnorr`, `taproot` | keys and SEC1; ECDSA with RFC 6979, low-S and the recovery id; verification (high-S accepted or rejected); recovery and Ethereum's `ecrecover`; strict DER; BIP-340; BIP-341's taproot tweak (output key, the private key that signs for it) and the hashes of the script tree |
-| `aead/` | `chacha20_poly1305`, `aes128_gcm`, `aes256_gcm`, `aes_key_wrap` | ChaCha20-Poly1305 (RFC 8439), XChaCha20-Poly1305 (random 24-byte nonces), AES-128-GCM and AES-256-GCM (TLS 1.3's AES_128_GCM and AES_256_GCM, JWE's A128GCM and A256GCM; AES without tables) and AES-256 key wrap (RFC 3394, A256KW): constant time, constant-time tag checks, nothing released before the tag verifies |
-| `p256/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-256 (secp256r1): keys and SEC1, ECDSA with SHA-256 (ES256) with RFC 6979 nonces in constant time, verification, JOSE r \|\| s and DER; ECDH, refusing a point off the curve |
+| `aead/` | `aead`, `aead_conformance`, `chacha20_poly1305`, `aes128_gcm`, `aes256_gcm`, `aes_key_wrap` | An AEAD as an interface, twice (the concept `aead_like` and its pure virtual twin `aead_interface`, adapters both ways), so one algorithm can have several implementations, and the conformance kit that holds two of them to the same bytes; ChaCha20-Poly1305 (RFC 8439), XChaCha20-Poly1305 (random 24-byte nonces), AES-128-GCM and AES-256-GCM (TLS 1.3's AES_128_GCM and AES_256_GCM, JWE's A128GCM and A256GCM; AES without tables) and AES-256 key wrap (RFC 3394, A256KW): constant time, constant-time tag checks, nothing released before the tag verifies |
+| `p256/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-256 (secp256r1): keys and SEC1, a private key from unencrypted PKCS#8 (OpenSSL's, Apple's `.p8`), ECDSA with SHA-256 (ES256) with RFC 6979 nonces in constant time, verification, JOSE r \|\| s and DER; ECDH, refusing a point off the curve |
 | `p384/` | `field`, `scalar`, `point`, `ecdsa`, `ecdh` | P-384 (secp384r1), on the same code as P-256 at six limbs: keys and SEC1, ECDSA verification with SHA-384 (ES384, TLS's ecdsa_secp384r1_sha384), JOSE r \|\| s and DER; ECDH (TLS's secp384r1), refusing a point off the curve; no signing |
 | `jose/` | `ecdh_es` | JWE's key agreement: ECDH-ES and ECDH-ES+A*KW on X25519 (RFC 8037) and P-256, with JOSE's Concat KDF (RFC 7518 4.6, core's); with `aead/` a JWE recipient's whole cryptography (A256GCM, A256KW) |
 | `sharing/` | `shamir` | Shamir's secret sharing over GF(2^8), the field of AES: `split` a secret into n shares, `combine` any k of them, with shares beyond the threshold checked against the others; constant time, randomness through core's `random_source` |
 | `mlkem/` | `ml_kem` | ML-KEM-512, ML-KEM-768 and ML-KEM-1024 (FIPS 203): key generation, encapsulation and decapsulation with implicit rejection, the standard's input checks made as keys are read; constant time, randomness through core's `random_source` |
-| `kem/` | `kem`, `kem_conformance`, `xwing` | `kem_like`, a key-encapsulation mechanism as a concept, with its conformance kit; X-Wing, the hybrid of X25519 and ML-KEM-768 (draft-connolly-cfrg-xwing-kem-11) |
+| `kem/` | `kem`, `kem_interface`, `kem_conformance`, `xwing` | A key-encapsulation mechanism as an interface, twice (the concept `kem_like` and its pure virtual twin `kem_interface`, adapters both ways), so one mechanism can have several implementations, and the conformance kit that holds two of them to the same bytes; X-Wing, the hybrid of X25519 and ML-KEM-768 (draft-connolly-cfrg-xwing-kem-11) |
 | `hpke/` | `kem`, `hpke` | HPKE (RFC 9180): `hpke::suite<Kem, Kdf, Aead>` over DHKEM on X25519 or P-256, or X-Wing for a hybrid post-quantum suite; HKDF-SHA256 or HKDF-SHA512; AES-GCM or ChaCha20Poly1305; Base, PSK, Auth and AuthPSK; contexts, single-shot seal and open, secret export |
 | `mldsa/` | `ml_dsa` | ML-DSA-44, -65 and -87 (FIPS 204): keys from a 32-byte seed, pure and pre-hash signatures with a context, external mu, hedged or deterministic; constant time in the key |
 | `composite/` | `mldsa65_ed25519` | Composite ML-DSA (RFC 10073), `id-MLDSA65-Ed25519-SHA512`: ML-DSA-65 with Ed25519, both required |
@@ -41,7 +47,7 @@ snicholls-wallet's, a separate library built on this one.
 
 Everything is `constexpr` (a whole RFC 6979 signature is a `static_assert` in the tests; evaluating one at compile
 time needs a raised step limit, `secp256k1/field.hpp` says which), allocation-free, and returns
-`snicholls::result<V, errc>` where it can fail. The hashes are core's (`hash/`); core is pinned at v0.35.0 and
+`snicholls::result<V, errc>` where it can fail. The hashes are core's (`hash/`); core is pinned at v0.47.0 and
 required at 0.23.1 or later.
 
     #include <snicholls/crypto/hd/bip32.hpp>
@@ -138,7 +144,7 @@ the curve, high-S and malleable signatures, invalid DER, small-order points in e
 malformed paths and mnemonics), the Python and Rust oracles joining through the same JSON-lines processes. CI runs
 each target briefly on every push and for an hour nightly; a divergence fails with a minimised reproducer, committed
 as a regression test. `fuzz/cryptofuzz/` is a [Cryptofuzz](https://github.com/MozillaSecurity/cryptofuzz) module,
-ready for OSS-Fuzz once the repository is public.
+ready for OSS-Fuzz now that the repository is public.
 
 Earlier, from a scratch folder and not part of the repository's tests: 19,566 comparisons with an earlier in-house
 implementation (secp256k1 keys, ECDSA and recovery, BIP-32, SLIP-10, Ed25519, BIP-39) and 57,334 on the address
@@ -173,8 +179,11 @@ elliptic curves do, because their specifications reject and publish by design, a
 rejection of a signing attempt, the challenge and hint of the accepted one, and which half-bytes key generation's
 sampler threw away (so key generation's time varies with the seed, as the reference implementation's does); in
 SLH-DSA the values that are the signature (R, the FORS public key, each XMSS root); in HQC whether a candidate
-position of the fixed-weight sampler was taken. LMS, HSS and FN-DSA are verification only: public data, variable
-time. The timing test does not cover the post-quantum paths yet.
+position of the fixed-weight sampler was taken. `kem_adapter` (`kem/kem_interface.hpp`) declassifies that a call
+succeeded: in a successful result the bytes of the error are unspecified, they share a register with the flag, and
+on AArch64 Clang they were a secret's when the caller tested it. `p256::private_key::from_pkcs8_der` declassifies
+whether the public key written beside a private key is its own. LMS, HSS and FN-DSA are verification only: public
+data, variable time. The timing test does not cover the post-quantum paths yet.
 
 Limits: Valgrind sees the binaries it ran, for those compilers, flags and one architecture (x86-64), not every
 build a consumer makes; it cannot see timing differences inside instructions (a variable-latency multiplier on some

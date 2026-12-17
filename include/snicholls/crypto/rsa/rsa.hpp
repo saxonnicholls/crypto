@@ -85,6 +85,7 @@
 #define snicholls_crypto_rsa_rsa_hpp
 
 #include <snicholls/core/result.hpp>
+#include <snicholls/crypto/detail/der.hpp>
 #include <snicholls/crypto/detail/hashes.hpp>
 #include <snicholls/crypto/detail/montgomery.hpp>
 #include <snicholls/crypto/error.hpp>
@@ -104,50 +105,9 @@ inline constexpr std::size_t max_modulus_bytes = max_modulus_bits / 8;   ///< Th
 
 namespace detail {
 
-// A strict DER reader over one buffer: a tag, a minimal definite length, then that many bytes
-class der_reader {
-public:
-    constexpr explicit der_reader(std::span<const std::uint8_t> b) noexcept : b_(b) {}
-
-    [[nodiscard]] constexpr bool done() const noexcept { return i_ == b_.size(); }
-
-    // The contents of the next element if it has the tag; std::nullopt otherwise
-    constexpr std::optional<std::span<const std::uint8_t>> next(std::uint8_t tag) noexcept
-    {
-        if (b_.size() - i_ < 2 || b_[i_] != tag)
-            return std::nullopt;
-        std::size_t j = i_ + 1;
-        std::size_t len = b_[j++];
-        if (len & 0x80) {
-            const std::size_t n = len & 0x7f;
-            if (n == 0 || n > 2 || b_.size() - j < n || b_[j] == 0)
-                return std::nullopt;   // indefinite, too long for a key, or not minimal
-            len = 0;
-            for (std::size_t k = 0; k < n; ++k)
-                len = len << 8 | b_[j++];
-            if (len < 0x80)
-                return std::nullopt;   // the long form where the short one fits
-        }
-        if (b_.size() - j < len)
-            return std::nullopt;
-        i_ = j + len;
-        return b_.subspan(j, len);
-    }
-
-private:
-    std::span<const std::uint8_t> b_;
-    std::size_t i_ = 0;
-};
-
-// A DER INTEGER's contents as an unsigned big-endian magnitude: non-negative and minimal
-constexpr std::optional<std::span<const std::uint8_t>> der_unsigned(std::span<const std::uint8_t> v) noexcept
-{
-    if (v.empty() || (v[0] & 0x80))
-        return std::nullopt;
-    if (v.size() > 1 && v[0] == 0 && !(v[1] & 0x80))
-        return std::nullopt;
-    return v[0] == 0 && v.size() > 1 ? v.subspan(1) : v;
-}
+// The DER reader is the library's (detail/der.hpp)
+using crypto::detail::der_reader;
+using crypto::detail::der_unsigned;
 
 inline constexpr std::array<std::uint8_t, 9> rsa_encryption_oid{0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01};
 

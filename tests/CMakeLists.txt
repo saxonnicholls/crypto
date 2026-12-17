@@ -7,6 +7,8 @@ add_executable(snicholls_crypto_tests
     secret_test.cpp
     version_test.cpp
     address/base58_test.cpp
+    aead/aead_test.cpp
+    aead/aead_conformance_test.cpp
     aead/aes128_gcm_test.cpp
     aead/aes128_gcm_oracles_test.cpp
     aead/aes256_gcm_test.cpp
@@ -38,6 +40,7 @@ add_executable(snicholls_crypto_tests
     detail/hashes_test.cpp
     detail/aes_test.cpp
     detail/chacha20_test.cpp
+    detail/der_test.cpp
     detail/ecdsa_der_test.cpp
     detail/limbs_test.cpp
     detail/mont_test.cpp
@@ -60,6 +63,7 @@ add_executable(snicholls_crypto_tests
     lms/lms_test.cpp
     kem/kem_test.cpp
     kem/kem_conformance_test.cpp
+    kem/kem_interface_test.cpp
     kem/xwing_oracles_test.cpp
     kem/xwing_test.cpp
     mlkem/ml_kem_oracles_test.cpp

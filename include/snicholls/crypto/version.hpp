@@ -41,8 +41,8 @@
 // stops the compile instead. The macros are defined inside the guard, so the version is written out here again: a
 // bump changes both, and scripts/check_version.py compares them.
 #if defined(SNICHOLLS_CRYPTO_VERSION_MAJOR) && \
-    (SNICHOLLS_CRYPTO_VERSION_MAJOR != 0 || SNICHOLLS_CRYPTO_VERSION_MINOR != 8 || SNICHOLLS_CRYPTO_VERSION_PATCH != 3)
-#error "snicholls-crypto: two versions in one translation unit: 0.8.3 here, and another already included"
+    (SNICHOLLS_CRYPTO_VERSION_MAJOR != 0 || SNICHOLLS_CRYPTO_VERSION_MINOR != 9 || SNICHOLLS_CRYPTO_VERSION_PATCH != 0)
+#error "snicholls-crypto: two versions in one translation unit: 0.9.0 here, and another already included"
 #endif
 
 #ifndef snicholls_crypto_version_hpp
@@ -58,9 +58,9 @@
 /// \brief Major version of snicholls-crypto.
 #define SNICHOLLS_CRYPTO_VERSION_MAJOR 0
 /// \brief Minor version of snicholls-crypto.
-#define SNICHOLLS_CRYPTO_VERSION_MINOR 8
+#define SNICHOLLS_CRYPTO_VERSION_MINOR 9
 /// \brief Patch version of snicholls-crypto.
-#define SNICHOLLS_CRYPTO_VERSION_PATCH 3
+#define SNICHOLLS_CRYPTO_VERSION_PATCH 0
 
 /// \brief Encode a version as one integer the preprocessor can compare.
 ///

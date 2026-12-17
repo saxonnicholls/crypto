@@ -6,8 +6,12 @@
 //
 
 // check_kem: the conformance kit run on X-Wing, which passes, and on a mechanism whose encapsulation ignores its
-// random source, which is reported. The random source is a test source: deterministic, never for real keys.
+// random source, which is reported. check_same_kem: X-Wing beside itself behind the virtual interface, which is the
+// same, and beside ML-KEM-768, which is not.
+// The random source is a test source: deterministic, never for real keys.
 #include <snicholls/crypto/kem/kem_conformance.hpp>
+
+#include <snicholls/crypto/kem/kem_interface.hpp>
 
 #include <snicholls/core/interfaces/random_source_reference.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
@@ -47,5 +51,21 @@ int main()
     std::printf("a mechanism that repeats its encapsulation: %zu failures\n", caught.size());
     for (const auto& f : caught)
         std::printf("  %s\n", f.c_str());
-    return failures.empty() && caught.size() == 3 ? 0 : 1;
+
+    //! [same]
+    // A second implementation of a mechanism is held to the first: here X-Wing through the virtual interface
+    using snicholls::crypto::check_same_kem;
+    using snicholls::crypto::xwing::x_wing;
+    using x_wing_object = snicholls::crypto::kem_from_interface<snicholls::crypto::kem_of<x_wing>, x_wing::public_key_size,
+                                                                x_wing::secret_key_size, x_wing::ciphertext_size, x_wing::shared_secret_size,
+                                                                x_wing::key_seed_size, x_wing::encapsulation_seed_size>;
+    const std::vector<std::string> different = check_same_kem<x_wing, x_wing_object>(random);
+    //! [same]
+    std::printf("X-Wing and X-Wing behind kem_interface: %zu differences\n", different.size());
+    for (const auto& f : different)
+        std::printf("  %s\n", f.c_str());
+    // Another mechanism is not the same one: the sizes alone say so
+    const std::vector<std::string> sizes = check_same_kem<x_wing, snicholls::crypto::mlkem::ml_kem_768>(random);
+    std::printf("X-Wing and ML-KEM-768: %zu difference (%s)\n", sizes.size(), sizes.empty() ? "" : sizes.front().c_str());
+    return failures.empty() && caught.size() == 3 && different.empty() && sizes.size() == 1 ? 0 : 1;
 }

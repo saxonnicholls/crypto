@@ -38,6 +38,20 @@ void P256PublicKey(benchmark::State& state)
 }
 BENCHMARK(P256PublicKey);
 
+// RFC 6979's key in PKCS#8 as OpenSSL writes it; reading it derives the public key to check the one beside it
+constexpr auto pkcs8 = hex<138>("308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420"
+                                "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+                                "a14403420004"
+                                "60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6"
+                                "7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299");
+
+void P256PrivateKeyFromPkcs8(benchmark::State& state)
+{
+    for (auto _ : state)
+        benchmark::DoNotOptimize(p256::private_key::from_pkcs8_der(pkcs8));
+}
+BENCHMARK(P256PrivateKeyFromPkcs8);
+
 void P256Sign(benchmark::State& state)
 {
     const auto key = p256::private_key::from_bytes(key_bytes).unwrap();
@@ -63,6 +77,11 @@ BENCHMARK(P256Verify);
 int main(int argc, char** argv)
 {
     const auto key = p256::private_key::from_bytes(key_bytes).unwrap();
+    const auto read = p256::private_key::from_pkcs8_der(pkcs8);
+    if (!read.is_ok() || p256::sign(read.unwrap(), sample_hash()).r != expected_r) {
+        std::fprintf(stderr, "ecdsa_benchmark (P-256): the PKCS#8 key does not sign RFC 6979's signature; refusing to time it\n");
+        return 1;
+    }
     if (p256::sign(key, sample_hash()).r != expected_r) {
         std::fprintf(stderr, "ecdsa_benchmark (P-256): RFC 6979's signature does not reproduce; refusing to time a wrong implementation\n");
         return 1;

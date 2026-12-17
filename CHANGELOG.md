@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.9.0 (2026-12-18)
+
+### Added
+
+- `aead/aead.hpp`: an AEAD as an interface, twice. `aead_like` is the concept (sizes in the type, static `seal` and
+  `open`, `constexpr`); `aead_interface` is its pure virtual twin (sizes asked of the object, a wrong length is
+  `errc::invalid_length`); `aead_adapter<A>` and `aead_of<A>` make the second from the first, and
+  `aead_from_interface<Object, K, N, T>` the first from the second. The four algorithms are models
+  (`aead::chacha20_poly1305`, `xchacha20_poly1305`, `aes128_gcm`, `aes256_gcm`). This is the seam for a second
+  implementation of an algorithm beside the portable one. The free functions are unchanged.
+- `aead/aead_conformance.hpp`: `check_aead`, the kit an implementation passes (round trips around every block
+  boundary, in place, nothing written outside its outputs, every changed bit refused with a zeroed output, every
+  wrong length refused), and `check_same_aead`, which holds two implementations of one algorithm to the same
+  ciphertext and tag byte for byte.
+- `p256::private_key::from_pkcs8_der`: a P-256 private key from an unencrypted PKCS#8 PrivateKeyInfo in DER, which
+  is what a PEM "PRIVATE KEY" holds (OpenSSL's `pkcs8 -topk8 -nocrypt`, the `.p8` files Apple issues for push
+  notifications and Sign in with Apple). Strict: version 0, id-ecPublicKey with prime256v1, an ECPrivateKey of
+  version 1 with 32 bytes in range, the curve optionally named again, and the public key, which when present must
+  be the private key's (`errc::invalid_public_key`); anything else, an encrypted key included, is
+  `errc::invalid_private_key`. Constant time in the key's bytes. It takes DER: PEM's base64 is not this library's.
+- `detail/der.hpp`: the strict DER reader, moved from RSA so that RSA's public keys and P-256's PKCS#8 share one.
+- `kem/kem_interface.hpp`: `kem_interface`, the pure virtual twin of `kem_like`. Keys, ciphertexts and shared
+  secrets are bytes, the six sizes are asked of the object, randomness is core's `random_source_interface`, and a
+  wrong length is `errc::invalid_length` with nothing written. `kem_adapter<K>` and `kem_of<K>` make it from a
+  `kem_like` type (the three ML-KEM parameter sets and X-Wing), and `kem_from_interface<Object, ...>` makes a
+  `kem_like` type from an object, so HPKE and the kit run over an implementation chosen at run time.
+- `kem/kem_conformance.hpp`: `check_same_kem`, which holds two implementations of one mechanism to the same keys,
+  ciphertext and shared secret from the same seeds, to reading each other's keys and opening each other's
+  ciphertexts, and to the same answer on a changed ciphertext and on bytes that are not a public key.
+- `compare/` and `make compare`: the library timed beside libsecp256k1, libsodium, OpenSSL and liboqs on the same
+  inputs, in one process in the oracle image; `COMPARISON.md` is generated from it. secp256k1 (public key, ECDSA
+  sign, verify and recover, BIP-340 sign and verify), Ed25519, X25519, P-256 (ECDSA, ECDH), RSA-2048 (RS256), the
+  two AEADs at three sizes, and the post-quantum ML-KEM-768, HQC-3, ML-DSA-65 and SLH-DSA-SHA2-128f (key
+  generation and both operations of each) beside liboqs 0.16.0, which the oracle image now carries, pinned by
+  SHA-256. The libraries are made to agree before anything is timed. Test-only
+  (`-DSNICHOLLS_CRYPTO_BUILD_COMPARE=ON`): `snicholls::crypto` links none of them.
+
+### Dependencies
+
+- core v0.47.0 (from v0.35.0; still required at 0.23.1 or later). None of the core headers this library includes
+  changed between the two.
+- tooling v0.4.1 (from v0.3.2), the version core v0.47.0 pins. Test-only.
+
+### Documentation
+
+- `mldsa/ml_dsa.hpp`: the stack figures are measured, for each parameter set and operation, with five compilers. The
+  old ones were wrong both ways: signing was understated (40, 65 and 105 kB; measured up to 57, 84 and 128 kB) and
+  verification overstated (15 to 30 kB; measured 11 to 17 kB). If you sized a thread's stack for signing from the old
+  figures, check it.
+
 ## 0.8.3 (2026-12-15)
 
 core v0.35.0: pins snicholls-core at v0.35.0 (still required at 0.23.1 or later); tooling stays at v0.3.2. No

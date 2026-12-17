@@ -80,7 +80,10 @@ jobs:
           echo "073d19064f3600014750d6949b31a0c957aa7b98920fb4aaa495be07e8e7cd00  secp.tgz" | sha256sum -c -
           mkdir src/secp256k1 && tar -xzf secp.tgz -C src/secp256k1 --strip-components=1
 
+      # Cryptofuzz's pinned cpu_features states a CMake minimum below 3.5, which CMake 4 refuses without this
       - name: Build
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         run: SRC="$PWD/src" OUT="$PWD/out" src/snicholls-crypto/fuzz/cryptofuzz/build.sh
 
       - name: Fuzz

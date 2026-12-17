@@ -11,6 +11,8 @@
 ///
 /// \overview
 /// - `private_key` (32 bytes, 1 to n - 1) and its `public_key` (SEC1 compressed or uncompressed).
+/// - `private_key::from_pkcs8_der`: the key of an unencrypted PKCS#8 PrivateKeyInfo (RFC 5208, RFC 5915), which is
+///   what a PEM "PRIVATE KEY" holds: OpenSSL's `pkcs8 -topk8 -nocrypt` and the `.p8` files Apple issues.
 /// - `sign(key, hash)`: RFC 6979 deterministic nonces (HMAC-SHA256), the signature (r, s) as computed; s is not
 ///   reduced to the lower half, as ES256 and FIPS 186-5 do not require it.
 /// - `verify(key, hash, signature)`: FIPS 186-5 / SEC 1 verification, either s accepted.
@@ -21,7 +23,7 @@
 ///
 /// \relations
 /// - `p256/point.hpp`, `p256/scalar.hpp`; `secp256k1/rfc6979.hpp` (the nonce generator, for any 256-bit order);
-///   `detail/ecdsa_der.hpp`.
+///   `detail/ecdsa_der.hpp`; `detail/der.hpp` (the DER reader).
 /// - Group: \ref p256.
 ///
 /// \impls
@@ -32,16 +34,22 @@
 /// - `private_key`, `public_key()` and `sign`: constant time in the private key and the nonce. Revealed on purpose
 ///   (`ct::declassify`): whether a key's bytes are in range, and the RFC 6979 retry on r or s of zero (probability
 ///   about 2^-256). The key is held in `secret_bytes<32>`; intermediates are wiped.
+/// - `private_key::from_pkcs8_der`: constant time in the 32 bytes of the key; the structure around them (tags,
+///   lengths, identifiers, the public key) is public and is read in variable time. Revealed on purpose: whether
+///   the key is in range, and whether the public key written beside it is its own. The caller's buffer still holds
+///   the key afterwards: the caller wipes it.
 /// - `verify`, `public_key::parse`, `signature::from_der`: variable time; public data only.
 /// - `constexpr`, `noexcept`, no allocation.
 ///
 /// \errors
-/// `errc::invalid_private_key` for a key of 0 or at least n; `errc::invalid_public_key` for an encoding that is not
+/// `errc::invalid_private_key` for a key of 0 or at least n, and for PKCS#8 that is not exactly an unencrypted
+/// P-256 key; `errc::invalid_public_key` for a PKCS#8 public key that is not the private key's, and for an encoding that is not
 /// SEC1 compressed or uncompressed of a point on the curve; `errc::invalid_signature` for r or s outside 1 to n - 1,
 /// DER that is not DER, or a signature that does not verify.
 ///
 /// \examples
 /// \snippet p256/ecdsa_demo.cpp p256
+/// \snippet p256/ecdsa_demo.cpp pkcs8
 ///
 /// \perf
 /// See BENCHMARKS.md, `benchmarks/p256/ecdsa_benchmark.cpp`.
@@ -49,14 +57,18 @@
 /// \testing
 /// `tests/p256/ecdsa_test.cpp`: RFC 6979 appendix A.2.5 (P-256, SHA-256, "sample" and "test", signatures byte for
 /// byte), every Wycheproof `ecdsa_secp256r1_sha256` case in DER and P1363 form (`tests/fixtures/wycheproof/`), keys
-/// and encodings at their edges. `tests/p256/ecdsa_oracles_test.cpp`: OpenSSL, Node's crypto and RustCrypto's p256.
+/// and encodings at their edges, PKCS#8 as OpenSSL writes it and as Apple issues it with every refusal.
+/// `tests/p256/ecdsa_oracles_test.cpp`: OpenSSL, Node's crypto and RustCrypto's p256.
 /// `demos/p256/ecdsa_demo.cpp`. The secret paths are in the Valgrind check (`tests/ct/secret_marking.cpp`).
 ///
 /// \deps
 /// `<array>`, `<cstdint>`, `<span>`; core's `result.hpp` and SHA-256.
 ///
 /// \gotchas
-/// Hash the message first: `sign` and `verify` take the 32-byte SHA-256. JOSE's signature is r || s, never DER.
+/// - Hash the message first: `sign` and `verify` take the 32-byte SHA-256. JOSE's signature is r || s, never DER.
+/// - `from_pkcs8_der` takes DER, not PEM: PEM is base64 text around DER, and base64 is not this library's. Decode
+///   it first, with a decoder that is constant time in the text (the text is the key), and wipe what it gave.
+/// - An encrypted key (PEM "ENCRYPTED PRIVATE KEY") and a bare SEC1 key (PEM "EC PRIVATE KEY") are refused.
 ///
 /// \status
 /// Experimental (0.3).
@@ -66,6 +78,7 @@
 
 #include <snicholls/core/result.hpp>
 #include <snicholls/crypto/constant_time.hpp>
+#include <snicholls/crypto/detail/der.hpp>
 #include <snicholls/crypto/detail/ecdsa_der.hpp>
 #include <snicholls/crypto/error.hpp>
 #include <snicholls/crypto/p256/point.hpp>
@@ -76,6 +89,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <utility>
 
@@ -146,6 +160,90 @@ public:
         if (!ct::declassify(valid))   // a key's validity is revealed on purpose
             return err(errc::invalid_private_key);
         return ok(private_key(std::move(bytes)));
+    }
+
+    /// \brief The key of an unencrypted PKCS#8 PrivateKeyInfo in DER (RFC 5208 with RFC 5915's ECPrivateKey): what a
+    /// PEM "PRIVATE KEY" holds after base64. Constant time in the key's 32 bytes; the structure is public.
+    ///
+    /// Accepted, and nothing else: version 0; the algorithm id-ecPublicKey with the parameters prime256v1; an
+    /// ECPrivateKey of version 1 with a private key of exactly 32 bytes, in range; then, each optional, the
+    /// parameters prime256v1 again and the public key, uncompressed. A public key that is present must be the
+    /// private key's. Refused: any other curve or algorithm, an encrypted key, PKCS#8 attributes or version 1
+    /// (RFC 5958), lengths not in their shortest form, and anything after the last element.
+    /// \param der The DER. It holds the key: the caller wipes it.
+    /// \return The key; `errc::invalid_private_key` for any other structure or a key out of range;
+    /// `errc::invalid_public_key` for a public key that is not this private key's.
+    [[nodiscard]] static constexpr result<private_key, errc> from_pkcs8_der(std::span<const std::uint8_t> der) noexcept
+    {
+        constexpr std::uint8_t zero[] = {0x00}, one[] = {0x01};
+        constexpr std::uint8_t ec_public_key[] = {0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01};      // 1.2.840.10045.2.1
+        constexpr std::uint8_t prime256v1[] = {0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07};   // 1.2.840.10045.3.1.7
+        using crypto::detail::der_is;
+        using crypto::detail::der_reader;
+        const auto refused = [] { return err(errc::invalid_private_key); };
+
+        // PrivateKeyInfo ::= SEQUENCE { version INTEGER, privateKeyAlgorithm, privateKey OCTET STRING }
+        der_reader outer(der);
+        const auto info = outer.next(0x30);
+        if (!info || !outer.done())
+            return refused();
+        der_reader in(*info);
+        const auto version = in.next(0x02);
+        const auto algorithm = version ? in.next(0x30) : std::nullopt;
+        const auto wrapped = algorithm ? in.next(0x04) : std::nullopt;
+        if (!wrapped || !in.done() || !der_is(*version, zero))
+            return refused();
+        der_reader alg(*algorithm);
+        const auto id = alg.next(0x06);
+        const auto curve = id ? alg.next(0x06) : std::nullopt;
+        if (!curve || !alg.done() || !der_is(*id, ec_public_key) || !der_is(*curve, prime256v1))
+            return refused();
+
+        // ECPrivateKey ::= SEQUENCE { version INTEGER (1), privateKey OCTET STRING,
+        //                             parameters [0] OPTIONAL, publicKey [1] BIT STRING OPTIONAL }
+        der_reader wrap(*wrapped);
+        const auto sequence = wrap.next(0x30);
+        if (!sequence || !wrap.done())
+            return refused();
+        der_reader ec(*sequence);
+        const auto ec_version = ec.next(0x02);
+        const auto secret = ec_version ? ec.next(0x04) : std::nullopt;
+        if (!secret || !der_is(*ec_version, one) || secret->size() != 32)
+            return refused();
+        if (ec.at(0xa0)) {
+            const auto parameters = ec.next(0xa0);
+            if (!parameters)
+                return refused();
+            der_reader named(*parameters);
+            const auto again = named.next(0x06);
+            if (!again || !named.done() || !der_is(*again, prime256v1))
+                return refused();
+        }
+        std::optional<std::span<const std::uint8_t>> point;
+        if (ec.at(0xa1)) {
+            const auto tagged = ec.next(0xa1);
+            if (!tagged)
+                return refused();
+            der_reader bits(*tagged);
+            const auto string = bits.next(0x03);
+            // no unused bits, then the uncompressed point: 0x04, x, y
+            if (!string || !bits.done() || string->size() != 66 || (*string)[0] != 0x00 || (*string)[1] != 0x04)
+                return refused();
+            point = string->subspan(1);
+        }
+        if (!ec.done())
+            return refused();
+
+        auto key = from_bytes(secret->first<32>());
+        if (!key.is_ok() || !point)
+            return key;
+        if (!p256::public_key::parse(*point).is_ok())
+            return err(errc::invalid_public_key);
+        // The key's own public key is public, and so is whether the file states it: revealed on purpose
+        const std::array<std::uint8_t, 65> own = key.unwrap().public_key().uncompressed();
+        if (!ct::declassify(ct::equal(own, *point)))
+            return err(errc::invalid_public_key);
+        return key;
     }
 
     /// \brief The public key, d G, in constant time.

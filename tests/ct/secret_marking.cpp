@@ -22,6 +22,7 @@
 
 #define SNICHOLLS_CRYPTO_DECLASSIFY(pointer, size) VALGRIND_MAKE_MEM_DEFINED(pointer, size)
 
+#include <snicholls/crypto/aead/aead.hpp>
 #include <snicholls/crypto/aead/aes128_gcm.hpp>
 #include <snicholls/crypto/aead/aes256_gcm.hpp>
 #include <snicholls/crypto/aead/aes_key_wrap.hpp>
@@ -36,6 +37,7 @@
 #include <snicholls/crypto/hqc/hqc.hpp>
 #include <snicholls/crypto/jose/ecdh_es.hpp>
 #include <snicholls/crypto/kem/xwing.hpp>
+#include <snicholls/crypto/kem/kem_interface.hpp>
 #include <snicholls/crypto/mlkem/ml_kem.hpp>
 #include <snicholls/crypto/mldsa/ml_dsa.hpp>
 #include <snicholls/crypto/p256/ecdh.hpp>
@@ -180,6 +182,19 @@ void aead_paths()
     make_public(msg);
     check(g128_opened && back == msg, "AES-128-GCM seal and open");
 
+    // The same paths behind the two forms of the interface (aead/aead.hpp): the adapters branch on lengths only
+    const aead::aead_interface& object = aead::aead_of<aead::chacha20_poly1305>;
+    std::array<std::uint8_t, 16> itag{};
+    mark_secret(msg);
+    const bool isealed = object.seal(key, n12, {}, msg, ct, itag).is_ok();
+    make_public(ct);
+    make_public(itag);
+    using from_object = aead::aead_from_interface<aead::aead_of<aead::chacha20_poly1305>, 32, 12, 16>;
+    const bool iopened = from_object::open(key, n12, {}, ct, itag, back).is_ok();
+    make_public(back);
+    make_public(msg);
+    check(isealed && iopened && back == msg, "ChaCha20-Poly1305 through aead_interface and aead_from_interface");
+
     std::array<std::uint8_t, 32> cek{};
     for (std::size_t i = 0; i < cek.size(); ++i)
         cek[i] = static_cast<std::uint8_t>(i);
@@ -209,6 +224,27 @@ void p256_paths()
     auto sig = p256::sign(key, hash);
     make_public(sig);
     check(static_cast<bool>(p256::verify(pub, hash, sig)), "P-256 ECDSA sign (RFC 6979)");
+
+    // PKCS#8 as Apple issues it: the structure and the public key are public, the 32 bytes of the key are secret
+    make_public(key_bytes);
+    constexpr std::array<std::uint8_t, 36> head{0x30, 0x81, 0x93, 0x02, 0x01, 0x00, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86,
+                                                0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d,
+                                                0x03, 0x01, 0x07, 0x04, 0x79, 0x30, 0x77, 0x02, 0x01, 0x01, 0x04, 0x20};
+    constexpr std::array<std::uint8_t, 17> middle{0xa0, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d,
+                                                  0x03, 0x01, 0x07, 0xa1, 0x44, 0x03, 0x42, 0x00};
+    std::array<std::uint8_t, 150> p8{};
+    const auto point = pub.uncompressed();
+    std::copy(head.begin(), head.end(), p8.begin());
+    std::copy(key_bytes.begin(), key_bytes.end(), p8.begin() + 36);
+    std::copy(middle.begin(), middle.end(), p8.begin() + 68);
+    std::copy(point.begin(), point.end(), p8.begin() + 85);
+    VALGRIND_MAKE_MEM_UNDEFINED(p8.data() + 36, 32);
+    const auto read = p256::private_key::from_pkcs8_der(p8);
+    p8[36] ^= 1;   // another key beside the same public key: refused, by the declassified comparison
+    const auto other = p256::private_key::from_pkcs8_der(p8);
+    bool same = read.is_ok() && snicholls::crypto::ct::equal(read.unwrap().reveal(), key_bytes);
+    make_public(same);
+    check(same && !other.is_ok(), "P-256 private key from PKCS#8, with its public key checked");
 }
 
 // P-256 ECDH and JOSE's ECDH-ES on both curves: the private keys secret, the peers' keys public
@@ -341,6 +377,52 @@ void mlkem_paths()
     mlkem_path<2>(d, z, m, "ML-KEM-512 keygen, encaps, decaps");
     mlkem_path<3>(d, z, m, "ML-KEM-768 keygen, encaps, decaps");
     mlkem_path<4>(d, z, m, "ML-KEM-1024 keygen, encaps, decaps");
+}
+
+// ML-KEM-768 behind the two forms of the interface (kem/kem_interface.hpp). Keys are bytes there, so every call
+// parses its key: the adapters branch on lengths and on a key's validity, which the mechanism declassifies. In the
+// serialised decapsulation key the encapsulation key and its hash, after the 384 K bytes of the secret vector, are
+// public
+void kem_interface_path()
+{
+    using namespace snicholls::crypto;
+    using K = mlkem::ml_kem_768;
+    using from_object = kem_from_interface<kem_of<K>, K::public_key_size, K::secret_key_size, K::ciphertext_size,
+                                           K::shared_secret_size, K::key_seed_size, K::encapsulation_seed_size>;
+    const kem_interface& kem = kem_of<K>;
+    std::array<std::uint8_t, K::key_seed_size> key_seed{};
+    for (std::size_t i = 0; i < key_seed.size(); ++i)
+        key_seed[i] = static_cast<std::uint8_t>(43 + i);
+    auto m = bytes32(47);
+    mark_secret(key_seed);
+    mark_secret(m);
+
+    std::array<std::uint8_t, K::public_key_size> public_key{};
+    std::array<std::uint8_t, K::secret_key_size> secret_key{};
+    std::array<std::uint8_t, K::ciphertext_size> ciphertext{};
+    std::array<std::uint8_t, K::shared_secret_size> sent{}, received{}, again{};
+    const bool derived = kem.derive_key_pair(key_seed, public_key, secret_key).is_ok();
+    make_public(public_key);
+    VALGRIND_MAKE_MEM_DEFINED(secret_key.data() + 384 * 3, K::public_key_size + 32);
+    const bool made = kem.encapsulate_derand(public_key, m, ciphertext, sent).is_ok();
+    make_public(ciphertext);
+    const bool opened = kem.decapsulate(secret_key, ciphertext, received).is_ok();
+
+    auto parsed = from_object::parse_secret_key(secret_key);
+    bool reopened = parsed.is_ok();
+    if (reopened) {
+        auto secret = from_object::decapsulate(parsed.unwrap(), ciphertext);
+        reopened = secret.is_ok();
+        if (reopened) {
+            for (std::size_t i = 0; i < again.size(); ++i)
+                again[i] = secret.unwrap().reveal()[i];
+        }
+    }
+    make_public(sent);
+    make_public(received);
+    make_public(again);
+    check(derived && made && opened && reopened && sent == received && sent == again,
+          "ML-KEM-768 through kem_interface and kem_from_interface");
 }
 
 // X-Wing: the 32-byte decapsulation key and the 64-byte encapsulation seed are secret, and with them everything
@@ -752,6 +834,7 @@ int main(int argc, char** argv)
     sharing_paths();
     slhdsa_paths();
     mlkem_paths();
+    kem_interface_path();
     xwing_paths();
     rsa_paths();
     hd_paths();

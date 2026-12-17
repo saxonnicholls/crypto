@@ -6,7 +6,8 @@
 //
 
 /// \file
-/// \brief `check_kem`: the conformance kit of the `kem_like` contract.
+/// \brief `check_kem` and `check_same_kem`: the conformance kit of the `kem_like` contract, for one implementation
+/// and for two implementations of one mechanism.
 /// \ingroup kem
 ///
 /// \overview
@@ -22,10 +23,18 @@
 ///   (an error or another secret, as the mechanism has it), and neither does another key pair's secret key;
 /// - a random source that fails gives `errc::random_failed` from `generate_key` and from `encapsulate`.
 ///
-/// It does not test the mechanism's known answers (each has its own vectors) or its timing.
+/// `check_same_kem` holds two implementations of one mechanism to the same answers: the same sizes; from the same
+/// seeds the same keys, ciphertext and shared secret, byte for byte; each reads the other's keys and opens the
+/// other's ciphertext; and a changed ciphertext or a public key that is not one gets the same answer from both. It
+/// is the acceptance test of a second implementation (a vectorised one beside the portable one): pass `check_kem`
+/// on its own, then `check_same_kem` against the reference.
+///
+/// Neither tests the mechanism's known answers (each has its own vectors) or its timing.
 ///
 /// \relations
 /// - `kem/kem.hpp`: the concept. Models: `mlkem::ml_kem<K>`, `xwing::x_wing`.
+/// - `kem/kem_interface.hpp`: an implementation of `kem_interface` is given to the kit through
+///   `kem_from_interface`.
 /// - Group: \ref kem.
 ///
 /// \impls
@@ -41,23 +50,27 @@
 ///
 /// \examples
 /// \snippet kem/kem_conformance_demo.cpp kit
+/// \snippet kem/kem_conformance_demo.cpp same
 ///
 /// \perf
 /// Not benchmarked: a test kit. About six key generations, eight encapsulations and fifteen decapsulations.
 ///
 /// \testing
 /// `tests/kem/kem_conformance_test.cpp`: the models pass, and mechanisms broken on purpose in each way the kit
-/// looks for are caught. `demos/kem/kem_conformance_demo.cpp`.
+/// looks for are caught; a mechanism is the same as itself behind the virtual interface, and one that differs in
+/// a byte, in its sizes or in what it refuses is not. `demos/kem/kem_conformance_demo.cpp`.
 ///
 /// \deps
 /// `kem/kem.hpp`; `<string>`, `<vector>`; snicholls-core's `concepts/random_source.hpp`.
 ///
 /// \gotchas
-/// "Two encapsulations differ" needs a random source that does not repeat: a test source with a seed is fine, a
-/// source that returns constant bytes is reported.
+/// - "Two encapsulations differ" needs a random source that does not repeat: a test source with a seed is fine, a
+///   source that returns constant bytes is reported.
+/// - `check_same_kem` compares what the two do on the kit's inputs, four seeds and a handful of bad inputs: it
+///   finds a difference, it does not prove there is none. Differential fuzzing does the rest.
 ///
 /// \status
-/// Experimental (0.8).
+/// Experimental (0.8); `check_same_kem` since 0.9.
 
 #ifndef snicholls_crypto_kem_kem_conformance_hpp
 #define snicholls_crypto_kem_kem_conformance_hpp
@@ -83,6 +96,17 @@ struct kem_failing_random {
     std::errc fill(std::byte*, std::size_t) noexcept { return std::errc::resource_unavailable_try_again; }
 };
 
+// Bytes from a random source; false when it failed
+template <random_source_like Random>
+[[nodiscard]] bool kem_draw(Random& random, std::span<std::uint8_t> out)
+{
+    std::vector<std::byte> bytes(out.size());
+    const bool ok = !random_failed(random.fill(bytes.data(), bytes.size()));
+    for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = std::to_integer<std::uint8_t>(bytes[i]);
+    return ok;
+}
+
 } // namespace detail
 
 /// \brief Runs every check of the `kem_like` contract on the mechanism `K`.
@@ -97,13 +121,7 @@ template <kem_like K, random_source_like Random>
     std::vector<std::string> failures;
     const auto fail = [&failures](const char* what) { failures.emplace_back(what); };
     const auto span_of = [](const typename K::ciphertext_type& c) { return std::span<const std::uint8_t, K::ciphertext_size>(c); };
-    const auto draw = [&random](std::span<std::uint8_t> out) {
-        std::vector<std::byte> bytes(out.size());
-        const bool ok = !random_failed(random.fill(bytes.data(), bytes.size()));
-        for (std::size_t i = 0; i < out.size(); ++i)
-            out[i] = std::to_integer<std::uint8_t>(bytes[i]);
-        return ok;
-    };
+    const auto draw = [&random](std::span<std::uint8_t> out) { return detail::kem_draw(random, out); };
 
     // Generated keys: the round trip, and two encapsulations that differ
     auto pair = K::generate_key(random);
@@ -225,6 +243,121 @@ template <kem_like K, random_source_like Random>
         auto no_encapsulation = K::encapsulate(pair.unwrap().public_key, none);
         if (no_encapsulation.is_ok() || no_encapsulation.unwrap_err() != errc::random_failed)
             fail("encapsulate did not report random_failed when the random source failed");
+    }
+    return failures;
+}
+
+/// \brief Holds two implementations of one mechanism to the same answers.
+/// \ingroup kem
+/// \tparam A One implementation: usually the reference.
+/// \tparam B The other.
+/// \tparam Random A `random_source_like`.
+/// \param random The source of the kit's seeds. Test keys only.
+/// \return The failures, one line each; empty when the two agree everywhere the kit looks.
+template <kem_like A, kem_like B, random_source_like Random>
+[[nodiscard]] std::vector<std::string> check_same_kem(Random& random)
+{
+    std::vector<std::string> failures;
+    if constexpr (A::public_key_size != B::public_key_size || A::secret_key_size != B::secret_key_size ||
+                  A::ciphertext_size != B::ciphertext_size || A::shared_secret_size != B::shared_secret_size ||
+                  A::key_seed_size != B::key_seed_size || A::encapsulation_seed_size != B::encapsulation_seed_size) {
+        static_cast<void>(random);
+        failures.emplace_back("the two implementations do not have the same sizes");
+    } else {
+        const auto fail = [&failures](const char* what) { failures.emplace_back(what); };
+        using ciphertext_span = std::span<const std::uint8_t, A::ciphertext_size>;
+        // What decapsulation gave, to compare: 0 and the secret, or the error and nothing
+        struct opened {
+            int error = 0;
+            std::array<std::uint8_t, A::shared_secret_size> secret{};
+            bool operator==(const opened&) const = default;
+        };
+        const auto open_with = [](auto made) {
+            opened out;
+            if (!made.is_ok()) {
+                out.error = static_cast<int>(made.unwrap_err());
+            } else {
+                for (std::size_t i = 0; i < A::shared_secret_size; ++i)
+                    out.secret[i] = made.unwrap().reveal()[i];
+            }
+            return out;
+        };
+
+        for (int round = 0; round < 4; ++round) {
+            std::array<std::uint8_t, A::key_seed_size> key_seed{};
+            std::array<std::uint8_t, A::encapsulation_seed_size> seed{};
+            if (!detail::kem_draw(random, key_seed) || !detail::kem_draw(random, seed)) {
+                fail("the random source failed while drawing seeds");
+                return failures;
+            }
+
+            // The same seed, the same key pair
+            auto a = A::derive_key_pair(key_seed);
+            auto b = B::derive_key_pair(key_seed);
+            if (!a.is_ok() || !b.is_ok()) {
+                fail("derive_key_pair failed on a random seed");
+                return failures;
+            }
+            const auto public_bytes = A::public_key_bytes(a.unwrap().public_key);
+            const auto secret_raw = A::secret_key_bytes(a.unwrap().secret_key);
+            if (public_bytes != B::public_key_bytes(b.unwrap().public_key))
+                fail("the two gave different public keys for one seed");
+            if (!(secret_raw == B::secret_key_bytes(b.unwrap().secret_key)))
+                fail("the two gave different secret keys for one seed");
+
+            // The same seed, the same ciphertext and shared secret
+            auto x = A::encapsulate_derand(a.unwrap().public_key, seed);
+            auto y = B::encapsulate_derand(b.unwrap().public_key, seed);
+            if (!x.is_ok() || !y.is_ok()) {
+                fail("encapsulate_derand failed on a random seed");
+                return failures;
+            }
+            if (x.unwrap().ciphertext != y.unwrap().ciphertext)
+                fail("the two gave different ciphertexts for one seed");
+            if (!(x.unwrap().shared_secret == y.unwrap().shared_secret))
+                fail("the two gave different shared secrets for one seed");
+
+            // Each reads the other's keys, and opens what the other made with them
+            auto public_in_b = B::parse_public_key(public_bytes);
+            auto secret_in_b = B::parse_secret_key(secret_raw.reveal());
+            auto public_in_a = A::parse_public_key(B::public_key_bytes(b.unwrap().public_key));
+            auto secret_in_a = A::parse_secret_key(B::secret_key_bytes(b.unwrap().secret_key).reveal());
+            if (!public_in_a.is_ok() || !public_in_b.is_ok() || !secret_in_a.is_ok() || !secret_in_b.is_ok()) {
+                fail("one did not read the other's keys");
+            } else {
+                auto from_a = A::encapsulate(public_in_a.unwrap(), random);
+                auto from_b = B::encapsulate(public_in_b.unwrap(), random);
+                if (!from_a.is_ok() || !from_b.is_ok()) {
+                    fail("encapsulate failed on the other's public key");
+                } else {
+                    auto by_b = B::decapsulate(secret_in_b.unwrap(), ciphertext_span(from_a.unwrap().ciphertext));
+                    auto by_a = A::decapsulate(secret_in_a.unwrap(), ciphertext_span(from_b.unwrap().ciphertext));
+                    if (!by_b.is_ok() || !(by_b.unwrap() == from_a.unwrap().shared_secret) || !by_a.is_ok() ||
+                        !(by_a.unwrap() == from_b.unwrap().shared_secret))
+                        fail("one did not open the other's ciphertext");
+                }
+            }
+
+            // A changed ciphertext: the same secret (implicit rejection is a function of the key) or the same error
+            for (const std::size_t at : {std::size_t{0}, A::ciphertext_size / 2, A::ciphertext_size - 1}) {
+                auto changed = x.unwrap().ciphertext;
+                changed[at] ^= 0x01;
+                if (!(open_with(A::decapsulate(a.unwrap().secret_key, ciphertext_span(changed))) ==
+                      open_with(B::decapsulate(b.unwrap().secret_key, ciphertext_span(changed)))))
+                    fail("the two answered a changed ciphertext differently");
+            }
+        }
+
+        // Bytes that may not be a public key: every byte 0xff, every byte zero. The same verdict, the same error
+        for (const std::uint8_t fill : {std::uint8_t{0xff}, std::uint8_t{0x00}}) {
+            std::array<std::uint8_t, A::public_key_size> bytes{};
+            for (auto& byte : bytes)
+                byte = fill;
+            auto in_a = A::parse_public_key(bytes);
+            auto in_b = B::parse_public_key(bytes);
+            if (in_a.is_ok() != in_b.is_ok() || (!in_a.is_ok() && in_a.unwrap_err() != in_b.unwrap_err()))
+                fail("the two answered bytes that may not be a public key differently");
+        }
     }
     return failures;
 }
