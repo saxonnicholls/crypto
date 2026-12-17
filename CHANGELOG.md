@@ -37,6 +37,18 @@
   SHA-256. The libraries are made to agree before anything is timed. Test-only
   (`-DSNICHOLLS_CRYPTO_BUILD_COMPARE=ON`): `snicholls::crypto` links none of them.
 
+### Dependencies
+
+- core v0.47.0 (from v0.35.0; still required at 0.23.1 or later). None of the core headers this library includes
+  changed between the two.
+
+### Documentation
+
+- `mldsa/ml_dsa.hpp`: the stack figures are measured, for each parameter set and operation, with five compilers. The
+  old ones were wrong both ways: signing was understated (40, 65 and 105 kB; measured up to 57, 84 and 128 kB) and
+  verification overstated (15 to 30 kB; measured 11 to 17 kB). If you sized a thread's stack for signing from the old
+  figures, check it.
+
 ## 0.8.3 (2026-12-15)
 
 core v0.35.0: pins snicholls-core at v0.35.0 (still required at 0.23.1 or later); tooling stays at v0.3.2. No

@@ -71,10 +71,13 @@
 ///   `verify`, `verify_internal`, `verify_mu`, `hash_verify`, the three message-representative functions (their
 ///   inputs are a public key, a message and a context), and `public_key::from_bytes` / `signature::from_bytes`.
 /// - Everything is `constexpr` and `noexcept`. No allocation: keys and signatures are `std::array`, the message is
-///   hashed as a stream. **Stack**: signing keeps the k x l matrix and its working vectors on the stack, about
-///   40 kB for ML-DSA-44, 65 kB for ML-DSA-65 and 105 kB for ML-DSA-87; key generation and verification, which
-///   expand the matrix an entry at a time, about 15 to 30 kB. A `private_key` is its 2560, 4032 or 4896 bytes plus
-///   the public key.
+///   hashed as a stream. A `private_key` is its 2560, 4032 or 4896 bytes plus the public key.
+/// - **Stack**, for ML-DSA-44, ML-DSA-65 and ML-DSA-87 in turn. Signing, which keeps the k x l matrix and its working
+///   vectors there: 49 to 57 kB, 73 to 84 kB and 113 to 128 kB. Key generation, which expands the matrix an entry at
+///   a time: 25 to 26 kB, 33 to 35 kB and 42 to 43 kB. Verification, which does the same: 11 to 14 kB, 12 to 14 kB
+///   and 15 to 17 kB. A kB is 1000 bytes. These are the bytes touched below the calling thread's first frame, the
+///   returned key pair or signature included, on x86-64 with Clang 17, 18 and 23 and GCC 13 and 15 at -O1 to -O3
+///   (GCC at -O3 uses the most). They are observations, not a bound: measure on your own target, and leave a margin.
 /// - Secrets are wiped: the private key lives in `secret_bytes`, and every intermediate (s1, s2, t0, y, w, the
 ///   hash states) is wiped before a function returns.
 /// - Not thread-safe as objects (value types); every function is re-entrant.

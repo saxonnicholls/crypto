@@ -45,7 +45,8 @@
 ///   first one's result, and the verdict is their conjunction: an invalid signature costs what a valid one does,
 ///   and the error does not say which component failed.
 /// - `constexpr`, `noexcept`, no allocation. A `private_key` holds the two seeds, the expanded ML-DSA-65 key
-///   (4032 bytes) and the Ed25519 key pair, about 6 kB; signing uses ML-DSA-65's stack (about 65 kB).
+///   (4032 bytes) and the Ed25519 key pair, about 6 kB; signing needs at least
+///   ML-DSA-65's stack (73 to 84 kB measured: `mldsa/ml_dsa.hpp`).
 /// - Secrets are wiped with the key.
 ///
 /// \errors
