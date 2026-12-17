@@ -41,6 +41,7 @@
 
 - core v0.47.0 (from v0.35.0; still required at 0.23.1 or later). None of the core headers this library includes
   changed between the two.
+- tooling v0.4.1 (from v0.3.2), the version core v0.47.0 pins. Test-only.
 
 ### Documentation
 
